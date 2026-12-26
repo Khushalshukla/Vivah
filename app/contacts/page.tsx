@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import WeddingArt from "../components/ui/WeddingArt";
+import VivahIcon from "../components/ui/VivahIcon";
 import { supabase } from "@/lib/supabase";
 import { useWeddingAccess } from "@/lib/useWeddingAccess";
 
@@ -144,20 +146,35 @@ export default function ContactsPage() {
     else { setContacts((old) => old.filter((c) => c.id !== contact.id)); setMessage("Contact deleted."); }
   }
 
-  const whatsappUrl = (number: string) => `https://wa.me/91${number.replace(/\D/g, "").replace(/^91/, "")}`;
+  const whatsappUrl = (number: string) => {
+    const digits = number.replace(/\D/g, "");
+    const localNumber = digits.length === 12 && digits.startsWith("91")
+      ? digits.slice(2)
+      : digits;
+    return localNumber.length === 10 ? `https://wa.me/91${localNumber}` : null;
+  };
 
-  if (loading) return <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4]">Loading contacts...</main>;
-if (role !== "owner") {
+  if (loading || accessLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <WeddingArt variant="lotus" className="mx-auto mb-4 h-16 w-16 text-secondary" />
+          <p className="text-sm text-muted">Loading contacts...</p>
+        </div>
+      </main>
+    );
+  }
+if (accessError || !activeWedding || role !== "owner") {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4] p-6">
-      <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
-        <h2 className="text-xl font-semibold">Access Restricted</h2>
-        <p className="mt-3 text-sm text-[#82877f]">
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="vivah-card max-w-md p-8 text-center">
+        <h2 className="vivah-display text-3xl text-primary">Access Restricted</h2>
+        <p className="mt-3 text-sm text-muted">
           Only the wedding Owner can access the contact directory.
         </p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white"
+          className="mt-6 inline-block rounded-xl bg-[#502638] px-5 py-3 text-sm text-white"
         >
           Back to Dashboard
         </Link>
@@ -167,67 +184,141 @@ if (role !== "owner") {
 }
 
   return (
-    <main className="min-h-screen bg-[#f8f7f4] p-5 text-[#292b28] md:p-10">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto w-full max-w-[1600px] px-5 pb-10 pt-7 md:px-8 xl:px-10">
+      <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <Link href="/" className="text-sm text-[#829184]">← Back to Dashboard</Link>
-          <p className="mt-3 text-sm text-[#82877f]">Vivah Wedding Workspace</p>
-          <h1 className="mt-1 text-3xl font-semibold">Contact Directory</h1>
-          <p className="mt-2 text-sm text-[#82877f]">Important family, vendor and emergency contacts in one place.</p>
+          <Link href="/" className="text-sm text-secondary">← Back to Dashboard</Link>
+          <div className="mt-2 flex items-center gap-3">
+            <h1 className="vivah-page-title">Contact Directory</h1>
+            <WeddingArt variant="lotus" className="h-10 w-10 shrink-0 text-secondary opacity-80" />
+          </div>
+          <p className="mt-2 text-sm text-muted">Important family, vendor and emergency contacts in one place.</p>
         </div>
         <button onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); setMessage(""); }}
-          className="rounded-xl bg-[#30483e] px-5 py-3 text-sm font-medium text-white">+ Add Contact</button>
+          className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white hover:bg-[#6a354a]">+ Add Contact</button>
       </header>
 
-      {message && <div className="mb-5 rounded-xl border border-[#eae8e2] bg-white p-4 text-sm">{message}</div>}
+      {message && <div role="status" className="mb-5 rounded-xl border border-border bg-blush-light p-4 text-sm text-primary">{message}</div>}
 
       {showForm && (
-        <form onSubmit={saveContact} className="mb-7 rounded-2xl border border-[#eae8e2] bg-white p-6">
-          <h2 className="mb-5 text-lg font-semibold">{editingId ? "Edit Contact" : "Add a Contact"}</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Contact name *" className="rounded-xl border p-3 text-sm" />
-            <input value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} placeholder="Role (e.g. Venue Manager)" className="rounded-xl border p-3 text-sm" />
-            <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="rounded-xl border p-3 text-sm">
+        <form onSubmit={saveContact} className="mb-7 vivah-card p-6">
+          <h2 className="mb-5 vivah-display text-2xl font-semibold text-primary">{editingId ? "Edit Contact" : "Add a Contact"}</h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Contact name</span>
+              <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Contact name *" className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Role</span>
+              <input value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} placeholder="Role (e.g. Venue Manager)" className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Category</span>
+              <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="vivah-input w-full min-w-0">
               {categories.map(c => <option key={c}>{c}</option>)}
             </select>
-            <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="Phone number (10 digits)" className="rounded-xl border p-3 text-sm" />
-            <input type="tel" inputMode="numeric" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="WhatsApp number (10 digits)" className="rounded-xl border p-3 text-sm" />
-            <textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Notes / additional details" className="min-h-20 rounded-xl border p-3 text-sm md:col-span-2" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Phone number</span>
+              <input type="tel" inputMode="numeric" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="Phone number (10 digits)" className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">WhatsApp number</span>
+              <input type="tel" inputMode="numeric" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="WhatsApp number (10 digits)" className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0 md:col-span-2 xl:col-span-3">
+              <span className="mb-2 block text-sm font-medium text-primary">Notes / additional details</span>
+              <textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Notes / additional details" className="min-h-20 vivah-input w-full min-w-0" />
+            </label>
           </div>
           <div className="mt-5 flex gap-3">
-            <button disabled={saving} className="rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Save Contact"}</button>
-            <button type="button" onClick={resetForm} className="rounded-xl bg-[#f1f0ec] px-5 py-3 text-sm">Cancel</button>
+            <button disabled={saving} className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Save Contact"}</button>
+            <button type="button" onClick={resetForm} className="rounded-xl bg-blush-light px-5 py-3 text-sm font-medium text-primary hover:bg-[#ead1d9]">Cancel</button>
           </div>
         </form>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <p className="mr-auto text-lg font-semibold">All Contacts ({filtered.length})</p>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search contacts..." className="w-full rounded-xl border border-[#e6e4de] bg-white px-4 py-3 text-sm md:w-64" />
-        <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className="rounded-xl border border-[#e6e4de] bg-white px-3 py-3 text-sm">
-          <option>All</option>{categories.map(c => <option key={c}>{c}</option>)}
-        </select>
+      <div className="mb-5">
+        <h2 className="vivah-display mb-4 text-2xl font-semibold text-primary">All Contacts ({filtered.length})</h2>
+        <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, role, phone..." aria-label="Search contacts" className="vivah-input w-full" />
+          <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} aria-label="Filter contacts by category" className="vivah-input w-full">
+            <option value="All">All categories</option>
+            {categories.map(c => <option key={c}>{c}</option>)}
+          </select>
+        </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map(contact => (
-          <article key={contact.id} className="rounded-2xl border border-[#eae8e2] bg-white p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div><h2 className="font-semibold">{contact.name}</h2><p className="mt-1 text-sm text-[#82877f]">{contact.role || contact.category}</p></div>
-              <span className="rounded-full bg-[#f1f0ec] px-3 py-1 text-xs">{contact.category}</span>
-            </div>
-            {contact.phone && <p className="mt-4 text-sm">Phone: {contact.phone}</p>}
-            {contact.whatsapp && <p className="mt-1 text-sm">WhatsApp: {contact.whatsapp}</p>}
-            {contact.notes && <p className="mt-3 text-sm text-[#82877f]">{contact.notes}</p>}
-            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[#f0efeb] pt-4">
-              {contact.phone && <a href={`tel:${contact.phone}`} className="text-sm font-medium text-[#30483e] hover:underline">Call</a>}
-              {contact.whatsapp && <a href={whatsappUrl(contact.whatsapp)} target="_blank" rel="noreferrer" className="text-sm font-medium text-[#24734b] hover:underline">WhatsApp ↗</a>}
-              <button onClick={() => editContact(contact)} className="ml-auto text-sm text-[#30483e] hover:underline">Edit</button>
-              <button onClick={() => deleteContact(contact)} className="text-sm text-red-600 hover:underline">Delete</button>
-            </div>
-          </article>
-        ))}
-        {filtered.length === 0 && <div className="rounded-2xl border border-[#eae8e2] bg-white p-10 text-center text-sm text-[#898d85] md:col-span-2 xl:col-span-3">No contacts found. Add a contact or adjust your search.</div>}
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {filtered.map(contact => {
+          const whatsapp = whatsappUrl(contact.whatsapp);
+          const initials = contact.name.trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+          return (
+            <article key={contact.id} className="vivah-card flex min-w-0 flex-col overflow-hidden">
+              <div className="relative overflow-hidden border-b border-border bg-linear-to-br from-[#f4e1e7] to-[#fbf4ef] p-5">
+                <WeddingArt variant="botanical" className="pointer-events-none absolute -bottom-5 -right-5 h-32 w-32 text-secondary opacity-[0.10]" />
+                <div className="relative flex items-start gap-3">
+                  <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#ead1d9] bg-white/80 text-lg font-semibold text-primary">
+                    {initials || <VivahIcon name="guests" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="vivah-display break-words text-2xl font-semibold text-primary">{contact.name}</h3>
+                    {contact.role && <p className="mt-1 break-words text-sm text-muted">{contact.role}</p>}
+                    <span className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-medium ${contact.category === "Emergency" || contact.category === "Medical" ? "bg-rose-100 text-rose-800" : "bg-white/80 text-primary"}`}>
+                      {contact.category}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-1 flex-col gap-3 p-5">
+                {contact.phone && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="text-muted">Phone</span>
+                    <span className="font-medium text-primary">{contact.phone}</span>
+                  </div>
+                )}
+                {contact.whatsapp && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="text-muted">WhatsApp</span>
+                    <span className="font-medium text-primary">{contact.whatsapp}</span>
+                  </div>
+                )}
+                {contact.whatsapp && !whatsapp && (
+                  <p className="text-xs text-amber-800">Enter a valid 10-digit WhatsApp number to enable messaging.</p>
+                )}
+                {contact.notes && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted">{contact.notes}</p>}
+
+                <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                  {contact.phone && (
+                    <a href={`tel:${contact.phone}`} className="inline-flex items-center gap-2 rounded-lg bg-blush-light px-3 py-2 text-sm font-medium text-primary hover:bg-[#ead1d9]">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-4 w-4">
+                        <path d="M22 16.9v3a2 2 0 0 1-2.2 2A18.8 18.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 2.1l-1.3 1.3a15 15 0 0 0 6.2 6.2l1.3-1.3a2 2 0 0 1 2.1-.6l3 .5a2 2 0 0 1 1.7 2Z" />
+                      </svg>
+                      Call
+                    </a>
+                  )}
+                  {whatsapp && (
+                    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-lg bg-[#e8f5ec] px-3 py-2 text-sm font-medium text-[#217346] hover:bg-[#d9efdf]">
+                      WhatsApp ↗
+                    </a>
+                  )}
+                  <button disabled={saving} onClick={() => { editContact(contact); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="ml-auto text-sm font-medium text-primary hover:underline disabled:opacity-50">Edit</button>
+                  <button disabled={saving} onClick={() => deleteContact(contact)} className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+        {filtered.length === 0 && (
+          <div className="vivah-card p-10 text-center md:col-span-2 xl:col-span-3">
+            <WeddingArt variant="lotus" className="mx-auto mb-3 h-12 w-12 text-secondary" />
+            <h3 className="vivah-display text-2xl text-primary">No contacts found</h3>
+            <p className="mt-2 text-sm text-muted">Add a contact or adjust your search.</p>
+          </div>
+        )}
+      </div>
       </div>
     </main>
   );

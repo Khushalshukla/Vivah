@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import WeddingArt from "./ui/WeddingArt";
 
 type InvitationRole = "admin" | "member" | "viewer";
 type Invitation = {
@@ -45,6 +46,7 @@ export default function WeddingInvitations({
   const [whatsappLink, setWhatsappLink] = useState("");
   const [copied, setCopied] = useState(false);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [historyStatus, setHistoryStatus] = useState<"all" | Invitation["status"]>("all");
 const [historyLoading, setHistoryLoading] = useState(true);
 const [historyError, setHistoryError] = useState("");
 const [processingId, setProcessingId] =
@@ -349,77 +351,84 @@ async function regenerateInvitation(
     setError("");
   }
 
+  const visibleInvitations = historyStatus === "all"
+    ? invitations
+    : invitations.filter((invitation) => invitation.status === historyStatus);
+
   return (
-    <section className="mt-8 max-w-3xl rounded-2xl border border-[#eae8e2] bg-white p-6">
+    <section className="vivah-card min-w-0 overflow-hidden">
 
-      <h2 className="text-lg font-semibold">
-        Invitations
-      </h2>
-
-      <p className="mt-2 text-sm text-[#82877f]">
-        Invite people to your wedding workspace.
-        All invitations require your approval.
-      </p>
+      <div className="relative overflow-hidden border-b border-border bg-linear-to-br from-[#f4e1e7] to-[#fbf4ef] p-4 sm:p-6">
+        <WeddingArt variant="botanical" className="pointer-events-none absolute -bottom-6 -right-3 h-36 w-36 text-secondary opacity-[0.10]" />
+        <div className="relative">
+          <h2 className="vivah-display text-2xl font-semibold text-primary">Invitations</h2>
+          <p className="mt-1 text-sm text-muted">Invite people to your wedding workspace. All invitations require your approval.</p>
+        </div>
+      </div>
+      <div className="p-4 sm:p-6">
 
       <form
         onSubmit={createInvitation}
-        className="mt-6 space-y-5"
+        className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3"
       >
         <div>
-          <label className="text-sm font-medium">
+          <label htmlFor="invitation-name" className="text-sm font-medium text-primary">
             Full Name
           </label>
 
           <input
             required
             type="text"
+            id="invitation-name"
             value={name}
             disabled={creating || !!inviteLink}
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter person's name"
-            className="mt-2 w-full rounded-xl border border-[#e5e3dc] px-4 py-3 text-sm outline-none focus:border-[#30483e]"
+            className="vivah-input mt-2 w-full min-w-0 disabled:opacity-60"
           />
         </div>
 
         <div>
-          <label className="text-sm font-medium">
+          <label htmlFor="invitation-phone" className="text-sm font-medium text-primary">
             WhatsApp Number
           </label>
 
           <input
             required
             type="tel"
+            id="invitation-phone"
             value={phone}
             disabled={creating || !!inviteLink}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+91 XXXXX XXXXX"
-            className="mt-2 w-full rounded-xl border border-[#e5e3dc] px-4 py-3 text-sm outline-none focus:border-[#30483e]"
+            className="vivah-input mt-2 w-full min-w-0 disabled:opacity-60"
           />
 
-          <p className="mt-2 text-xs text-[#898d85]">
+          <p className="mt-2 text-xs text-muted">
             Include the country code.
           </p>
         </div>
 
         <div>
-          <label className="text-sm font-medium">
+          <label htmlFor="invitation-role" className="text-sm font-medium text-primary">
             Workspace Role
           </label>
 
           <select
+            id="invitation-role"
             value={role}
             disabled={creating || !!inviteLink}
             onChange={(e) =>
               setRole(e.target.value as InvitationRole)
             }
-            className="mt-2 w-full rounded-xl border border-[#e5e3dc] bg-white px-4 py-3 text-sm outline-none focus:border-[#30483e]"
+            className="vivah-input mt-2 w-full min-w-0 disabled:opacity-60"
           >
             <option value="admin">Admin</option>
             <option value="member">Member</option>
             <option value="viewer">Viewer</option>
           </select>
 
-          <p className="mt-2 text-xs leading-5 text-[#898d85]">
+          <p className="mt-2 text-xs leading-5 text-muted">
             {role === "admin"
               ? "Manage wedding operations, vendors and expenses."
               : role === "member"
@@ -429,41 +438,44 @@ async function regenerateInvitation(
         </div>
 
         {!inviteLink && (
+          <div className="md:col-span-2 xl:col-span-3">
           <button
             type="submit"
             disabled={creating || processingId !== null}
-            className="rounded-xl bg-[#30483e] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#263c35] disabled:opacity-50"
+            className="w-full rounded-xl bg-[#502638] px-6 py-3 text-sm font-medium text-white transition hover:bg-[#6a354a] disabled:opacity-50 sm:w-auto"
           >
             {creating
               ? "Creating Invitation..."
               : "+ Create Invitation"}
           </button>
+          </div>
         )}
       </form>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">
+        <p role="alert" className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
           {error}
         </p>
       )}
 
       {inviteLink && (
-        <div className="mt-6 rounded-2xl border border-[#dce5da] bg-[#f1f5ef] p-5">
+        <div className="mt-6 rounded-xl border border-border bg-blush-light p-4 sm:p-5">
 
-          <h3 className="font-semibold text-[#30483e]">
+          <h3 className="vivah-display text-xl font-semibold text-primary">
             Invitation Link Ready
           </h3>
 
-          <p className="mt-2 text-sm text-[#526b5b]">
+          <p className="mt-2 text-sm text-primary">
             Valid for 7 days. Copy or share this link
             before leaving the page.
           </p>
 
           <input
+            aria-label="Invitation link"
             readOnly
             value={inviteLink}
             onFocus={(e) => e.target.select()}
-            className="mt-4 w-full rounded-xl border border-[#dce5da] bg-white px-3 py-3 text-xs"
+            className="vivah-input mt-4 w-full min-w-0 text-xs"
           />
 
           <div className="mt-4 flex flex-wrap gap-3">
@@ -472,15 +484,15 @@ async function regenerateInvitation(
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-xl bg-[#30483e] px-4 py-3 text-sm font-medium text-white"
+              className="rounded-xl bg-[#e4f2e9] px-4 py-3 text-sm font-medium text-[#226547] transition hover:bg-[#d4ebdc]"
             >
-              Share on WhatsApp
+              Share on WhatsApp ↗
             </a>
 
             <button
               type="button"
               onClick={copyInvitation}
-              className="rounded-xl border border-[#30483e] px-4 py-3 text-sm font-medium text-[#30483e]"
+              className="rounded-xl border border-secondary px-4 py-3 text-sm font-medium text-primary"
             >
               {copied ? "Copied!" : "Copy Link"}
             </button>
@@ -499,17 +511,17 @@ async function regenerateInvitation(
                 resetForm();
               }
             }}
-            className="mt-5 text-sm font-medium text-[#30483e] underline"
+            className="mt-5 text-sm font-medium text-primary underline"
           >
             Create Another Invitation
           </button>
 
         </div>
       )}
-<div className="mt-8 border-t border-[#eae8e2] pt-6">
+<div className="mt-8 border-t border-border pt-6">
 
   <div className="flex items-center justify-between gap-3">
-    <h3 className="font-semibold text-[#292b28]">
+    <h3 className="vivah-display text-2xl font-semibold text-primary">
       Invitation History
     </h3>
 
@@ -517,61 +529,81 @@ async function regenerateInvitation(
       type="button"
       onClick={loadInvitations}
       disabled={historyLoading}
-      className="text-sm font-medium text-[#30483e] disabled:opacity-50"
+      className="text-sm font-medium text-primary disabled:opacity-50"
     >
       Refresh
     </button>
   </div>
 
+  <div className="mt-4 flex flex-wrap items-center gap-3">
+    <select
+      aria-label="Filter invitation history by status"
+      value={historyStatus}
+      onChange={(e) => setHistoryStatus(e.target.value as "all" | Invitation["status"])}
+      className="vivah-input w-full min-w-0 sm:!w-auto"
+    >
+      <option value="all">All statuses</option>
+      <option value="claimed">Awaiting approval</option>
+      <option value="pending">Pending</option>
+      <option value="approved">Approved</option>
+      <option value="rejected">Rejected</option>
+      <option value="revoked">Revoked</option>
+      <option value="expired">Expired</option>
+    </select>
+    {!historyLoading && !historyError && (
+      <p className="text-xs text-muted">{visibleInvitations.length} of {invitations.length} invitations</p>
+    )}
+  </div>
+
 {actionError && (
-  <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">
+  <p role="alert" className="mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
     {actionError}
   </p>
 )}
   {historyLoading ? (
-    <p className="mt-5 text-sm text-[#82877f]">
+    <p className="mt-5 text-sm text-muted">
       Loading invitations...
     </p>
   ) : historyError ? (
     <p className="mt-5 text-sm text-red-600">
       {historyError}
     </p>
-  ) : invitations.length === 0 ? (
-    <div className="mt-5 rounded-xl border border-dashed border-[#e5e3dc] p-6 text-center">
-      <p className="text-sm text-[#82877f]">
-        No invitations created yet.
+  ) : visibleInvitations.length === 0 ? (
+    <div className="mt-5 rounded-xl border border-dashed border-border p-6 text-center">
+      <p className="text-sm text-muted">
+        {invitations.length === 0 ? "No invitations created yet." : "No invitations match this status."}
       </p>
     </div>
   ) : (
-    <div className="mt-5 space-y-3">
-      {invitations.map((invitation) => (
+    <div className="mt-5 grid items-start gap-4 xl:grid-cols-2">
+      {visibleInvitations.map((invitation) => (
         <div
           key={invitation.id}
-          className="rounded-xl border border-[#eae8e2] p-4"
+          className="min-w-0 rounded-xl border border-border bg-white p-4 sm:p-5"
         >
           <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-medium text-[#292b28]">
+            <div className="min-w-0">
+              <p className="break-words text-base font-semibold text-primary">
                 {invitation.invitee_name}
               </p>
 
-              <p className="mt-1 text-sm text-[#82877f]">
+              <p className="mt-1 text-sm text-muted">
                 {invitation.phone}
               </p>
 
-              <p className="mt-1 text-xs capitalize text-[#898d85]">
+              <p className="mt-2 inline-flex rounded-full bg-blush-light px-2.5 py-1 text-xs font-medium capitalize text-primary">
                 {invitation.role}
               </p>
             </div>
 
             <span
-              className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
+              className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize ${
                 invitation.status === "approved"
                   ? "bg-green-50 text-green-700"
                   : invitation.status === "claimed"
-                    ? "bg-blue-50 text-blue-700"
+                    ? "bg-[#f4e5ec] text-[#81425f]"
                     : invitation.status === "pending"
-                      ? "bg-amber-50 text-amber-700"
+                      ? "bg-amber-50 text-amber-800"
                       : invitation.status === "expired"
                         ? "bg-gray-100 text-gray-600"
                         : "bg-red-50 text-red-600"
@@ -581,7 +613,7 @@ async function regenerateInvitation(
             </span>
           </div>
 
-          <div className="mt-4 grid gap-3 text-xs text-[#898d85] sm:grid-cols-2">
+          <div className="mt-4 grid gap-2 text-xs text-muted sm:grid-cols-2">
             <p>
               Created:{" "}
               {new Date(
@@ -598,8 +630,8 @@ async function regenerateInvitation(
           </div>
 
           {invitation.claimed_by && (
-            <div className="mt-4 rounded-lg bg-[#f8f7f4] p-3">
-              <p className="text-xs font-medium text-[#526b5b]">
+            <div className="mt-4 rounded-lg bg-blush-light p-3">
+              <p className="text-xs font-medium text-primary">
                 Claimed by
               </p>
 
@@ -608,7 +640,7 @@ async function regenerateInvitation(
                   "Name not provided"}
               </p>
 
-              <p className="mt-1 break-all text-xs text-[#82877f]">
+              <p className="mt-1 break-all text-xs text-muted">
                 {invitation.claimant_email ||
                   "Email not available"}
               </p>
@@ -616,14 +648,14 @@ async function regenerateInvitation(
           )}
           {(invitation.status === "pending" ||
   invitation.status === "claimed") && (
-  <div className="mt-4 flex flex-wrap gap-2 border-t border-[#eae8e2] pt-4">
+  <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
 
     {invitation.status === "pending" && (
   <button
     type="button"
     disabled={processingId !== null || creating}
     onClick={() => regenerateInvitation(invitation)}
-    className="rounded-lg bg-[#30483e] px-4 py-2 text-sm font-medium text-white hover:bg-[#263c35] disabled:opacity-50"
+    className="rounded-lg bg-[#502638] px-4 py-2 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50"
   >
     Regenerate Link
   </button>
@@ -634,7 +666,7 @@ async function regenerateInvitation(
           type="button"
           disabled={processingId !== null || creating}
           onClick={() => reviewInvitation(invitation, true)}
-          className="rounded-lg bg-[#30483e] px-4 py-2 text-sm font-medium text-white hover:bg-[#263c35] disabled:opacity-50"
+          className="rounded-lg bg-[#502638] px-4 py-2 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50"
         >
           Approve
         </button>
@@ -654,13 +686,13 @@ async function regenerateInvitation(
       type="button"
       disabled={processingId !== null || creating}
       onClick={() => revokeInvitation(invitation)}
-      className="rounded-lg border border-[#e5e3dc] px-4 py-2 text-sm font-medium text-[#82877f] hover:bg-[#f8f7f4] disabled:opacity-50"
+      className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted hover:bg-blush-light disabled:opacity-50"
     >
       Revoke
     </button>
 
     {processingId === invitation.id && (
-      <span className="self-center text-xs text-[#82877f]">
+      <span className="self-center text-xs text-muted">
         Processing...
       </span>
     )}
@@ -673,6 +705,7 @@ async function regenerateInvitation(
   )}
 
 </div>
+      </div>
     </section>
   );
 }

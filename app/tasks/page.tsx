@@ -2,6 +2,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import WeddingArt from "../components/ui/WeddingArt";
+import VivahIcon from "../components/ui/VivahIcon";
 import { supabase } from "@/lib/supabase";
 import { useWeddingAccess } from "@/lib/useWeddingAccess";
 
@@ -399,42 +402,65 @@ const payload = {
           year: "numeric",
         })
       : "No deadline";
+  // Keep add/edit forms visible beneath the sticky navigation on phones.
+  useEffect(() => {
+    if (showForm && window.matchMedia("(max-width: 767px)").matches) {
+      document.getElementById("task-form-panel")?.scrollIntoView({ block: "start" });
+    }
+  }, [showForm, editingId]);
+
+  useEffect(() => {
+    if (showAssigneeManager && window.matchMedia("(max-width: 767px)").matches) {
+      document.getElementById("task-assignee-directory")?.scrollIntoView({ block: "start" });
+    }
+  }, [showAssigneeManager]);
+
 if (accessLoading) {
   return (
-    <main className="p-10 text-sm text-[#82877f]">
-      Loading wedding access...
+    <main className="flex min-h-screen items-center justify-center bg-background">
+      <div className="text-center">
+        <WeddingArt variant="lotus" className="mx-auto mb-4 h-16 w-16 text-secondary" />
+        <p className="text-sm text-muted">Loading wedding access...</p>
+      </div>
     </main>
   );
 }
 
 if (accessError || !activeWedding || !role) {
   return (
-    <main className="min-h-screen bg-[#f8f7f4] p-10">
-      <h1 className="text-2xl font-semibold">
-        Access Restricted
-      </h1>
-      <p className="mt-2 text-sm text-[#82877f]">
-        {accessError || "You do not have access to this wedding."}
-      </p>
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="vivah-card max-w-md p-8 text-center">
+        <h1 className="vivah-display text-3xl text-primary">Access Restricted</h1>
+        <p className="mt-2 text-sm text-muted">
+          {accessError || "You do not have access to this wedding."}
+        </p>
+        <Link href="/" className="mt-6 inline-block rounded-xl bg-[#502638] px-5 py-3 text-sm text-white">
+          Back to Dashboard
+        </Link>
+      </div>
     </main>
   );
 }
   return (
-    <main className="min-h-screen bg-[#f8f7f4] p-5 text-[#292b28] md:p-10">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-4 md:px-8 md:pt-7 xl:px-10">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 md:mb-7 md:gap-4">
         <div>
-          <p className="text-sm text-[#82877f]">Vivah Wedding Workspace</p>
-          <h1 className="mt-1 text-3xl font-semibold">Tasks</h1>
-          <p className="mt-2 text-sm text-[#82877f]">
+          <Link href="/" className="text-sm text-secondary hover:underline">← Back to Dashboard</Link>
+          <div className="mt-2 flex items-center gap-3">
+            <h1 className="vivah-page-title">Tasks</h1>
+            <WeddingArt variant="lotus" className="h-10 w-10 shrink-0 text-secondary opacity-80" />
+          </div>
+          <p className="mt-1 text-sm text-muted md:mt-2">
             Keep every wedding preparation on track.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex w-full flex-wrap gap-2 empty:hidden sm:w-auto sm:gap-3">
         {canManageTasks && (
   <button
     onClick={() => setShowAssigneeManager(open => !open)}
-    className="rounded-xl border border-[#30483e] px-5 py-3 text-sm font-medium text-[#30483e]"
+    className="min-w-0 flex-1 rounded-xl border border-secondary bg-white px-2 py-3 text-sm font-medium text-primary hover:bg-blush-light sm:flex-none sm:px-5"
   >
     Manage Assignees
   </button>
@@ -447,7 +473,7 @@ if (accessError || !activeWedding || !role) {
       setShowForm(true);
       setMessage("");
     }}
-    className="rounded-xl bg-[#30483e] px-5 py-3 text-sm font-medium text-white"
+    className="min-w-0 flex-1 rounded-xl bg-[#502638] px-2 py-3 text-sm font-medium text-white hover:bg-[#6a354a] sm:flex-none sm:px-5"
   >
     + Add Task
   </button>
@@ -455,7 +481,7 @@ if (accessError || !activeWedding || !role) {
         </div>
       </header>
 
-      <div className="mb-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-2 md:mb-7 md:gap-4 lg:grid-cols-4">
         {[
           { label: "Total Tasks", value: tasks.length },
           { label: "Pending", value: pending },
@@ -464,30 +490,40 @@ if (accessError || !activeWedding || !role) {
         ].map(item => (
           <div
             key={item.label}
-            className="rounded-2xl border border-[#eae8e2] bg-white p-5"
+            className="vivah-card min-w-0 p-3 sm:p-5"
           >
-            <p className="text-sm text-[#81847d]">{item.label}</p>
-            <p className="mt-3 text-3xl font-semibold">{item.value}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-muted sm:text-sm">{item.label}</p>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blush-light text-secondary sm:h-9 sm:w-9 sm:rounded-xl">
+                <VivahIcon name={item.label === "Pending" || item.label === "In Progress" ? "clock" : "tasks"} />
+              </span>
+            </div>
+            <p className="mt-1.5 text-2xl font-semibold tracking-tight text-primary tabular-nums sm:mt-4 sm:text-3xl">{loading ? "—" : item.value}</p>
           </div>
         ))}
       </div>
 
       {canManageTasks && showAssigneeManager && (
-        <section className="mb-7 rounded-2xl border border-[#eae8e2] bg-white p-6">
-          <h2 className="text-lg font-semibold">Assignee Directory</h2>
-          <p className="mt-1 text-sm text-[#82877f]">
+        <section id="task-assignee-directory" className="mb-7 scroll-mt-24 vivah-card p-4 md:p-6">
+          <h2 className="vivah-display text-2xl font-semibold text-primary">Assignee Directory</h2>
+          <p className="mt-1 text-sm text-muted">
             Add each person once. Their name and WhatsApp number will be available in the task dropdown.
           </p>
 
-          <form onSubmit={addAssignee} className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-            <input
+          <form onSubmit={addAssignee} className="mt-4 grid items-end gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Person’s name</span>
+              <input
               required
               value={newAssigneeName}
               onChange={e => setNewAssigneeName(e.target.value)}
               placeholder="Person's name"
-              className="rounded-xl border border-[#e5e3dc] p-3 text-sm"
+              className="vivah-input min-w-0 w-full"
             />
-            <input
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">WhatsApp number</span>
+              <input
               required
               type="tel"
               inputMode="numeric"
@@ -495,24 +531,25 @@ if (accessError || !activeWedding || !role) {
               value={newAssigneePhone}
               onChange={e => setNewAssigneePhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
               placeholder="10-digit WhatsApp number"
-              className="rounded-xl border border-[#e5e3dc] p-3 text-sm"
+              className="vivah-input min-w-0 w-full"
             />
+            </label>
             <button
               disabled={savingAssignee}
-              className="rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white disabled:opacity-50"
+              className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50"
             >
               {savingAssignee ? "Adding..." : "Add Person"}
             </button>
           </form>
 
-          <div className="mt-5 divide-y divide-[#f0efeb]">
+          <div className="mt-5 divide-y divide-border">
             {assignees.length === 0 ? (
-              <p className="py-4 text-sm text-[#92958d]">No people added yet.</p>
+              <p className="py-4 text-sm text-muted">No people added yet.</p>
             ) : assignees.map(person => (
               <div key={person.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
                   <p className="text-sm font-medium">{person.name}</p>
-                  <p className="text-xs text-[#82877f]">{person.phone}</p>
+                  <p className="text-xs text-muted">{person.phone}</p>
                 </div>
                 <button
                   type="button"
@@ -528,37 +565,37 @@ if (accessError || !activeWedding || !role) {
       )}
 
       {canManageTasks && showForm && (
-        <div className="mb-7 rounded-2xl border border-[#eae8e2] bg-white p-6">
-          <h2 className="mb-5 text-xl font-semibold">
+        <div id="task-form-panel" className="mb-7 scroll-mt-24 vivah-card p-4 md:p-6">
+          <h2 className="mb-5 vivah-display text-2xl font-semibold text-primary">
             {editingId ? "Edit Task" : "Create New Task"}
           </h2>
 
           <form onSubmit={saveTask} className="grid gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
-              <label className="mb-2 block text-sm font-medium">Task Title *</label>
-              <input
+              <label htmlFor="task-title" className="mb-2 block text-sm font-medium text-primary">Task Title *</label>
+              <input id="task-title"
                 required
                 value={form.title}
                 onChange={e => setForm({ ...form, title: e.target.value })}
                 placeholder="e.g. Finalize wedding invitations"
-                className="w-full rounded-xl border border-[#e5e3dc] p-3 text-sm outline-none focus:border-[#788c7c]"
+                className="vivah-input min-w-0 w-full"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-2 block text-sm font-medium">Description</label>
-              <textarea
+              <label htmlFor="task-description" className="mb-2 block text-sm font-medium text-primary">Description</label>
+              <textarea id="task-description"
                 value={form.description}
                 onChange={e => setForm({ ...form, description: e.target.value })}
                 rows={3}
                 placeholder="Add details..."
-                className="w-full rounded-xl border border-[#e5e3dc] p-3 text-sm outline-none focus:border-[#788c7c]"
+                className="vivah-input min-w-0 w-full"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Assigned To</label>
-              <select
+              <label htmlFor="task-assignee" className="mb-2 block text-sm font-medium text-primary">Assigned To</label>
+              <select id="task-assignee"
   value={
     form.assigned_user_id
       ? `member:${form.assigned_user_id}`
@@ -577,7 +614,7 @@ if (accessError || !activeWedding || !role) {
       selectAssignee(value);
     }
   }}
-  className="w-full rounded-xl border border-[#e5e3dc] bg-white p-3 text-sm"
+  className="vivah-input min-w-0 w-full"
 >
   <option value="">Select an assignee (optional)</option>
 
@@ -605,45 +642,45 @@ if (accessError || !activeWedding || !role) {
   )}
 </select>
               {form.assigned_to && (
-                <p className="mt-2 text-xs text-[#68766b]">
+                <p className="mt-2 text-xs text-secondary">
                   WhatsApp number: {form.assignee_phone}
                 </p>
               )}
               <button
                 type="button"
                 onClick={() => setShowAssigneeManager(open => !open)}
-                className="mt-2 text-sm font-medium text-[#30483e] hover:underline"
+                className="mt-2 text-sm font-medium text-primary hover:underline"
               >
                 {showAssigneeManager ? "Close assignee directory" : "+ Add / Manage Assignees"}
               </button>
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Assignee Contact Number</label>
-              <input
+              <label htmlFor="task-phone" className="mb-2 block text-sm font-medium text-primary">Assignee Contact Number</label>
+              <input id="task-phone"
                 value={form.assignee_phone}
                 readOnly
                 placeholder="Automatically filled from assignee"
-                className="w-full rounded-xl border border-[#e5e3dc] bg-[#f8f7f4] p-3 text-sm text-[#68766b]"
+                className="vivah-input min-w-0 w-full bg-background text-secondary"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Due Date</label>
-              <input
+              <label htmlFor="task-date" className="mb-2 block text-sm font-medium text-primary">Due Date</label>
+              <input id="task-date"
                 type="date"
                 value={form.due_date}
                 onChange={e => setForm({ ...form, due_date: e.target.value })}
-                className="w-full rounded-xl border border-[#e5e3dc] p-3 text-sm"
+                className="vivah-input min-w-0 w-full"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Priority</label>
-              <select
+              <label htmlFor="task-priority" className="mb-2 block text-sm font-medium text-primary">Priority</label>
+              <select id="task-priority"
                 value={form.priority}
                 onChange={e => setForm({ ...form, priority: e.target.value as Task["priority"] })}
-                className="w-full rounded-xl border border-[#e5e3dc] p-3 text-sm"
+                className="vivah-input min-w-0 w-full"
               >
                 <option>Low</option>
                 <option>Medium</option>
@@ -652,11 +689,11 @@ if (accessError || !activeWedding || !role) {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">Status</label>
-              <select
+              <label htmlFor="task-status" className="mb-2 block text-sm font-medium text-primary">Status</label>
+              <select id="task-status"
                 value={form.status}
                 onChange={e => setForm({ ...form, status: e.target.value as Task["status"] })}
-                className="w-full rounded-xl border border-[#e5e3dc] p-3 text-sm"
+                className="vivah-input min-w-0 w-full"
               >
                 <option>Pending</option>
                 <option>In Progress</option>
@@ -667,7 +704,7 @@ if (accessError || !activeWedding || !role) {
             <div className="flex items-end gap-3">
               <button
                 disabled={saving}
-                className="rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white disabled:opacity-50"
+                className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50"
               >
                 {saving ? "Saving..." : editingId ? "Save Changes" : "Create Task"}
               </button>
@@ -678,7 +715,7 @@ if (accessError || !activeWedding || !role) {
                   setEditingId(null);
                   setForm(emptyForm);
                 }}
-                className="rounded-xl border border-[#e5e3dc] px-5 py-3 text-sm"
+                className="rounded-xl border border-border bg-white px-5 py-3 text-sm text-primary hover:bg-blush-light"
               >
                 Cancel
               </button>
@@ -688,113 +725,141 @@ if (accessError || !activeWedding || !role) {
       )}
 
       {message && (
-        <p className="mb-5 rounded-xl bg-[#f3eee5] p-4 text-sm text-[#806c50]">
+        <p role="status" className="mb-5 rounded-xl border border-border bg-blush-light p-4 text-sm text-primary">
           {message}
         </p>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search tasks..."
-          className="w-full max-w-sm rounded-xl border border-[#e5e3dc] bg-white p-3 text-sm"
-        />
-
-        <select
-          value={filter}
-          onChange={e => setFilter(e.target.value)}
-          className="rounded-xl border border-[#e5e3dc] bg-white p-3 text-sm"
-        >
-          <option>All</option>
-          <option>Pending</option>
-          <option>In Progress</option>
-          <option>Completed</option>
-        </select>
+      <div className="mb-5">
+        <h2 className="vivah-display mb-3 text-2xl font-semibold text-primary md:mb-4">All Tasks ({filteredTasks.length})</h2>
+        <div className="grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_200px] sm:gap-3">
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search tasks or assignees..."
+            aria-label="Search tasks"
+            className="vivah-input w-full"
+          />
+          <select
+            value={filter}
+            onChange={e => setFilter(e.target.value)}
+            aria-label="Filter by task status"
+            className="vivah-input w-full"
+          >
+            <option>All</option>
+            <option>Pending</option>
+            <option>In Progress</option>
+            <option>Completed</option>
+          </select>
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#eae8e2] bg-white">
+      <div className="vivah-card overflow-hidden">
         {loading ? (
-          <p className="p-8 text-sm text-[#82877f]">Loading tasks...</p>
+          <p className="p-8 text-sm text-muted">Loading tasks...</p>
         ) : filteredTasks.length === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-lg font-medium">No tasks found</p>
-            <p className="mt-2 text-sm text-[#92958d]">
-              Add your first wedding preparation task.
+            <WeddingArt variant="lotus" className="mx-auto mb-3 h-12 w-12 text-secondary" />
+            <p className="vivah-display text-2xl font-medium text-primary">No tasks found</p>
+            <p className="mt-2 text-sm text-muted">
+              {canManageTasks
+                ? "Add a wedding preparation task or adjust the filters."
+                : "No tasks match the selected filters."}
             </p>
           </div>
         ) : (
-          filteredTasks.map(task => (
-            <div
-              key={task.id}
-              className="flex flex-wrap items-center gap-4 border-b border-[#f0efeb] p-5 last:border-0"
-            >
-              <div className="min-w-0 flex-1">
-                <p className={`font-medium ${task.status === "Completed" ? "text-[#a4a69f] line-through" : ""}`}>
-                  {task.title}
-                </p>
-                {task.description && (
-                  <p className="mt-1 text-sm text-[#92958d]">{task.description}</p>
-                )}
-                <p className="mt-2 text-xs text-[#92958d]">
-                  Due: {formatDate(task.due_date)} · Priority: {task.priority}
-                </p>
-                {(task.assigned_to || task.assignee_phone) && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#68766b]">
-                    <span>
-                      {task.assigned_to ? `Assigned to: ${task.assigned_to}` : "Assignee not named"}
-                      {task.assignee_phone ? ` · Contact: ${task.assignee_phone}` : ""}
-                    </span>
-                    {task.assignee_phone && task.assignee_phone.replace(/\D/g, "").length === 10 && (
-                      <a
-                        href={`https://wa.me/91${task.assignee_phone.replace(/\D/g, "")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Message ${task.assigned_to || "assignee"} on WhatsApp`}
-                        className="inline-flex items-center rounded-lg bg-[#e8f5ec] px-3 py-1.5 font-medium text-[#217346] hover:bg-[#d9efdf]"
-                      >
-                        WhatsApp ↗
-                      </a>
+          filteredTasks.map(task => {
+            const statusClass = task.status === "Completed"
+              ? "bg-green-100 text-green-800 border-green-200"
+              : task.status === "In Progress"
+              ? "bg-[#f2e4eb] text-[#74394f] border-[#ead1d9]"
+              : "bg-amber-50 text-amber-800 border-amber-200";
+
+            const priorityClass = task.priority === "High"
+              ? "bg-rose-100 text-rose-800"
+              : task.priority === "Medium"
+              ? "bg-amber-100 text-amber-800"
+              : "bg-blush-light text-secondary";
+
+            return (
+              <article key={task.id} className="grid min-w-0 gap-3 border-b border-border p-3.5 last:border-0 transition hover:bg-[#fbf5f7] md:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-4">
+                <div className="flex min-w-0 items-start gap-2.5 md:gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blush-light text-secondary md:h-10 md:w-10 md:rounded-xl">
+                    <VivahIcon name={task.status === "Completed" ? "tasks" : "clock"} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className={`break-words text-base font-semibold ${task.status === "Completed" ? "text-muted line-through" : "text-primary"}`}>
+                        {task.title}
+                      </h3>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${priorityClass}`}>{task.priority} priority</span>
+                    </div>
+                    {task.description && (
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-muted">{task.description}</p>
                     )}
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted md:mt-3 md:gap-x-5">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+                        <VivahIcon name="clock" className="h-4 w-4 shrink-0 text-secondary" />
+                        {task.due_date ? `Due: ${formatDate(task.due_date)}` : "No deadline"}
+                      </span>
+                      <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
+                        <VivahIcon name="guests" className="h-4 w-4 shrink-0 text-secondary" />
+                        {task.assigned_to || "Unassigned"}
+                      </span>
+                      {task.assignee_phone && <span className="break-all">{task.assignee_phone}</span>}
+                      {task.assignee_phone && task.assignee_phone.replace(/\D/g, "").length === 10 && (
+                        <a
+                          href={`https://wa.me/91${task.assignee_phone.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Message ${task.assigned_to || "assignee"} on WhatsApp`}
+                          className="inline-flex min-h-9 items-center rounded-lg bg-[#e8f5ec] px-3 py-1.5 font-medium text-[#217346] hover:bg-[#d9efdf] md:min-h-0"
+                        >
+                          WhatsApp ↗
+                        </a>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
+                </div>
 
-              <select
-                value={task.status}
-                disabled={!canUpdateTaskStatus(task)}
-                onChange={e => updateStatus(task, e.target.value as Task["status"])}
-                className="rounded-lg border border-[#e5e3dc] bg-white p-2 text-xs"
-              >
-                <option>Pending</option>
-                <option>In Progress</option>
-                <option>Completed</option>
-              </select>
-{canManageTasks && (
-  <>
-              <button
-                onClick={() => editTask(task)}
-                className="text-sm text-[#788c7c]"
-              >
-                Edit
-              </button>
-
-              <button
-                onClick={() => deleteTask(task)}
-                className="text-sm text-red-500"
-              >
-                Delete
-              </button>
-                </>
-)}
-            </div>
-          ))
+                <div className="flex min-w-0 flex-wrap items-center gap-3 border-t border-border pt-2 lg:justify-end lg:gap-4 lg:border-0 lg:pt-0">
+                  {canUpdateTaskStatus(task) ? (
+                    <select
+                      value={task.status}
+                      onChange={e => updateStatus(task, e.target.value as Task["status"])}
+                      aria-label={`Status for ${task.title}`}
+                      className={`min-h-10 max-w-full rounded-lg border px-3 py-2 text-xs font-medium lg:min-h-0 ${statusClass}`}
+                    >
+                      <option>Pending</option>
+                      <option>In Progress</option>
+                      <option>Completed</option>
+                    </select>
+                  ) : (
+                    <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-medium ${statusClass}`}>
+                      {task.status}
+                    </span>
+                  )}
+                  {canManageTasks && (
+                    <>
+                      <button type="button" onClick={() => { editTask(task); if (window.matchMedia("(min-width: 768px)").matches) window.scrollTo({ top: 0, behavior: "smooth" }); }} className="ml-auto min-h-10 px-1 text-sm font-medium text-primary hover:underline lg:ml-0 lg:min-h-0 lg:px-0">
+                        Edit
+                      </button>
+                      <button type="button" onClick={() => deleteTask(task)} className="min-h-10 px-1 text-sm font-medium text-red-600 hover:underline lg:min-h-0 lg:px-0">
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
+            );
+          })
         )}
       </div>
 
-      <footer className="mt-8 text-center text-xs text-[#a1a39b]">
+      <footer className="mt-8 text-center text-xs text-muted">
         Made with care · Vivah Wedding OS
       </footer>
+      </div>
     </main>
   );
 }

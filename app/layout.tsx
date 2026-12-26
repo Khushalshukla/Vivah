@@ -1,6 +1,10 @@
 
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Geist,
+  Geist_Mono,
+  Cormorant_Garamond,
+} from "next/font/google";
 import "./globals.css";
 import VivahLayout from "./components/VivahLayout";
 
@@ -14,9 +18,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Vivah | Your Wedding, Organized",
-  description: "Manage your wedding with Vivah.",
+  description:
+    "A personal wedding workspace for your plans, people and celebrations.",
 };
 
 export default function RootLayout({
@@ -27,9 +40,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#f8f7f4]">
+      <body className="min-h-full bg-background text-foreground font-sans">
         <VivahLayout>
           {children}
         </VivahLayout>

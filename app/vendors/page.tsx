@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import WeddingArt from "../components/ui/WeddingArt";
+import VivahIcon from "../components/ui/VivahIcon";
 import { supabase } from "@/lib/supabase";
 import { useWeddingAccess } from "@/lib/useWeddingAccess";
 
@@ -305,18 +307,61 @@ async function deleteVendor(v: Vendor) {
     finally { setSaving(false); }
   }
 
-  if (loading) return <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4]">Loading your vendors...</main>;
-if (role !== "owner" && role !== "admin") {
+  function toggleVendorDetails(id: string) {
+    resetMilestoneForm();
+    resetPaymentForm();
+    setSelectedVendor(selectedVendor === id ? null : id);
+  }
+
+  useEffect(() => {
+    if (selectedVendor) {
+      document.getElementById("vendor-payment-schedule")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedVendor]);
+
+  // Scroll to the active form on phones, leaving the desktop workflow intact.
+  useEffect(() => {
+    if (showForm && window.matchMedia("(max-width: 767px)").matches) {
+      document.getElementById("vendor-form")?.scrollIntoView({ block: "start" });
+    }
+  }, [showForm, editingId]);
+
+  useEffect(() => {
+    if (showMilestoneForm && window.matchMedia("(max-width: 767px)").matches) {
+      document.getElementById("vendor-milestone-form")?.scrollIntoView({ block: "start" });
+    }
+  }, [showMilestoneForm, editingMilestoneId]);
+
+  useEffect(() => {
+    if (showPaymentForm && window.matchMedia("(max-width: 767px)").matches) {
+      document.getElementById("vendor-payment-form")?.scrollIntoView({ block: "start" });
+    }
+  }, [showPaymentForm, editingPaymentId]);
+
+  if (loading || accessLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <WeddingArt variant="lotus" className="mx-auto mb-4 h-16 w-16 text-secondary" />
+          <p className="text-sm text-muted">Loading your vendors...</p>
+        </div>
+      </main>
+    );
+  }
+if (accessError || !activeWedding || (role !== "owner" && role !== "admin")) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4] p-6">
-      <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
-        <h2 className="text-xl font-semibold">Access Restricted</h2>
-        <p className="mt-3 text-sm text-[#82877f]">
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="vivah-card max-w-md p-8 text-center">
+        <h2 className="vivah-display text-3xl text-primary">Access Restricted</h2>
+        <p className="mt-3 text-sm text-muted">
           You do not have permission to view wedding vendors.
         </p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white"
+          className="mt-6 inline-block rounded-xl bg-[#502638] px-5 py-3 text-sm text-white"
         >
           Back to Dashboard
         </Link>
@@ -326,76 +371,337 @@ if (role !== "owner" && role !== "admin") {
 }
 
   return (
-    <main className="min-h-screen bg-[#f8f7f4] text-[#292b28]">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eae8e2] bg-white px-6 py-5 md:px-10">
-        <div><Link href="/" className="text-sm text-[#829184]">← Back to Dashboard</Link>
-          <h1 className="mt-2 text-2xl font-semibold">Vendor Management</h1>
-          <p className="mt-1 text-sm text-[#898d85]">Manage wedding vendors, contracts and payment schedules.</p>
+    <main className="min-h-screen bg-background text-foreground">
+      <header className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 pb-4 pt-4 md:gap-5 md:px-8 md:pb-6 md:pt-7 xl:px-10">
+        <div><Link href="/" className="text-sm text-secondary">← Back to Dashboard</Link>
+          <div className="mt-2 flex items-center gap-3">
+            <h1 className="vivah-page-title">Vendor Management</h1>
+            <WeddingArt variant="lotus" className="h-10 w-10 shrink-0 text-secondary opacity-80" />
+          </div>
+          <p className="mt-1 text-sm text-muted">Manage wedding vendors, contracts and payment schedules.</p>
         </div>
-        <button onClick={() => { resetVendorForm(); setShowForm(true); setMessage(""); }} className="rounded-xl bg-[#30483e] px-5 py-3 text-sm font-medium text-white">+ Add Vendor</button>
+        <button disabled={saving} onClick={() => { resetVendorForm(); setShowForm(true); setMessage(""); }} className="w-full rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50 sm:w-auto">+ Add Vendor</button>
       </header>
-      <section className="p-6 md:p-10">
-        {message && <div className="mb-5 rounded-xl border border-[#eae8e2] bg-white p-4 text-sm">{message}</div>}
-        <div className="mb-7 grid gap-4 sm:grid-cols-3">
-          {[["Agreed Vendor Amount", money(totalAgreed)], ["Vendor Payments Made", money(totalPaid)], ["Outstanding Balance", money(totalOutstanding)]].map(([label, value]) =>
-            <div key={label} className="rounded-2xl border border-[#eae8e2] bg-white p-5"><p className="text-sm text-[#858981]">{label}</p><p className="mt-3 text-2xl font-semibold">{value}</p></div>)}
+      <section className="mx-auto w-full max-w-[1600px] px-4 pb-10 md:px-8 xl:px-10">
+        {message && <div role="status" className="mb-5 rounded-xl border border-border bg-blush-light p-4 text-sm text-primary">{message}</div>}
+        {/* Compact mobile summary */}
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:hidden">
+          <div className="col-span-2 min-w-0 rounded-xl bg-[#502638] p-4 text-white">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium text-[#ead1d9]">Agreed Vendor Amount</p>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gold">
+                <VivahIcon name="wallet" />
+              </span>
+            </div>
+            <p className="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums">{money(totalAgreed)}</p>
+          </div>
+          {[
+            ["Payments Made", money(totalPaid)],
+            ["Outstanding", money(totalOutstanding)],
+          ].map(([label, value]) => (
+            <div key={label} className="vivah-card min-w-0 p-3">
+              <p className="text-xs font-medium text-muted">{label}</p>
+              <p className="mt-1.5 break-words text-xl font-semibold tracking-tight text-primary tabular-nums">{value}</p>
+            </div>
+          ))}
         </div>
-        {showForm && <form onSubmit={saveVendor} className="mb-7 rounded-2xl border border-[#eae8e2] bg-white p-6">
-          <h2 className="mb-5 text-lg font-semibold">{editingId ? "Edit Vendor" : "Add a Vendor"}</h2>
+
+        {/* Original desktop summary */}
+        <div className="mb-7 hidden gap-4 sm:grid sm:grid-cols-3">
+          {[["Agreed Vendor Amount", money(totalAgreed)], ["Vendor Payments Made", money(totalPaid)], ["Outstanding Balance", money(totalOutstanding)]].map(([label, value]) =>
+            <div key={label} className="vivah-card min-w-0 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-muted">{label}</p>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blush-light text-secondary">
+                  <VivahIcon name={label === "Outstanding Balance" ? "clock" : label === "Vendor Payments Made" ? "tasks" : "wallet"} />
+                </span>
+              </div>
+              <p className="mt-4 break-words text-3xl font-semibold tracking-tight text-primary">{value}</p>
+            </div>)}
+        </div>
+        {showForm && <form id="vendor-form" onSubmit={saveVendor} className="mb-7 scroll-mt-24 vivah-card p-4 md:p-6">
+          <h2 className="mb-5 vivah-display text-2xl font-semibold text-primary">{editingId ? "Edit Vendor" : "Add a Vendor"}</h2>
           <div className="grid gap-4 md:grid-cols-2">
-            <input required placeholder="Vendor / business name" value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border p-3 text-sm" />
-            <input placeholder="Category (e.g. Photographer, Decor)" value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border p-3 text-sm" />
-            <input type="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} className="rounded-xl border p-3 text-sm" />
-            <input type="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border p-3 text-sm" />
-            <input required type="number" min="0" step="0.01" placeholder="Agreed contract amount (₹)" value={agreedAmount} onChange={(e) => setAgreedAmount(e.target.value)} className="rounded-xl border p-3 text-sm" />
-            <select value={bookingStatus} onChange={(e) => setBookingStatus(e.target.value)} className="rounded-xl border p-3 text-sm"><option>Enquiry</option><option>Shortlisted</option><option>Booked</option><option>Completed</option><option>Cancelled</option></select>
-            <textarea placeholder="Notes / contract details" value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-24 rounded-xl border p-3 text-sm md:col-span-2" />
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Vendor name</span>
+              <input required placeholder="Vendor / business name" value={name} onChange={(e) => setName(e.target.value)} className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Category</span>
+              <input placeholder="Category (e.g. Photographer, Decor)" value={category} onChange={(e) => setCategory(e.target.value)} className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Phone number</span>
+              <input type="tel" placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Email address</span>
+              <input type="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Agreed contract amount (₹)</span>
+              <input required type="number" min="0" step="0.01" placeholder="Agreed contract amount (₹)" value={agreedAmount} onChange={(e) => setAgreedAmount(e.target.value)} className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Booking status</span>
+              <select value={bookingStatus} onChange={(e) => setBookingStatus(e.target.value)} className="vivah-input w-full min-w-0"><option>Enquiry</option><option>Shortlisted</option><option>Booked</option><option>Completed</option><option>Cancelled</option></select>
+            </label>
+            <label className="block min-w-0 md:col-span-2">
+              <span className="mb-2 block text-sm font-medium text-primary">Notes / contract details</span>
+              <textarea placeholder="Notes / contract details" value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-24 vivah-input w-full min-w-0" />
+            </label>
           </div>
-          <div className="mt-5 flex gap-3"><button disabled={saving} className="rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Save Vendor"}</button><button type="button" onClick={resetVendorForm} className="rounded-xl bg-[#f1f0ec] px-5 py-3 text-sm">Cancel</button></div>
+          <div className="mt-5 flex gap-3"><button disabled={saving} className="rounded-xl bg-[#502638] px-5 py-3 text-sm text-white disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Save Vendor"}</button><button type="button" disabled={saving} onClick={resetVendorForm} className="rounded-xl bg-blush-light px-5 py-3 text-sm font-medium text-primary">Cancel</button></div>
         </form>}
-        <div className="mb-5 flex flex-wrap items-center gap-3"><h2 className="mr-auto text-lg font-semibold">All Vendors</h2><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search vendors or category..." className="w-full rounded-xl border border-[#e6e4de] bg-white px-4 py-3 text-sm md:w-72" /></div>
-        <div className="overflow-x-auto rounded-2xl border border-[#eae8e2] bg-white"><table className="w-full min-w-[850px] text-left text-sm">
-          <thead className="bg-[#f5f3ee] text-[#777d73]"><tr><th className="p-4">Vendor</th><th className="p-4">Category</th><th className="p-4">Agreed Amount</th><th className="p-4">Paid</th><th className="p-4">Outstanding</th><th className="p-4">Status</th><th className="p-4">Actions</th></tr></thead>
-          <tbody>{filtered.map((v) => <tr key={v.id} className="border-t border-[#efeee9]">
-            <td className="p-4"><button onClick={() => setSelectedVendor(selectedVendor === v.id ? null : v.id)} className="text-left font-medium text-[#30483e] hover:underline">{v.name}</button><div className="mt-1 text-xs text-[#898d85]">{v.phone || v.email || "—"}</div></td>
-            <td className="p-4">{v.category || "—"}</td><td className="p-4">{money(v.agreed_amount)}</td><td className="p-4">{money(v.paid)}</td><td className="p-4 font-medium">{money(v.outstanding)}</td><td className="p-4">{v.booking_status}</td>
-            <td className="p-4"><div className="flex gap-3"><button onClick={() => editVendor(v)} className="font-medium text-[#30483e] hover:underline">Edit</button><button onClick={() => deleteVendor(v)} className="font-medium text-red-600 hover:underline">Delete</button></div></td>
-          </tr>)}{filtered.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-[#898d85]">No vendors found. Add your first vendor to get started.</td></tr>}</tbody>
-        </table></div>
-
-        {selected && <section className="mt-7 rounded-2xl border border-[#eae8e2] bg-white p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">{selected.name} – Payment Schedule</h2><p className="mt-1 text-sm text-[#898d85]">Milestones are planned payments; payments below are money actually paid. Agreed: {money(selected.agreed_amount)} · Paid: {money(selected.paid)} · Balance: {money(selected.outstanding)}</p></div>
-            <div className="flex flex-wrap gap-2"><button onClick={() => { resetMilestoneForm(); setShowMilestoneForm(true); setShowPaymentForm(false); }} className="rounded-xl border border-[#30483e] px-4 py-2 text-sm font-medium text-[#30483e]">+ Add Milestone</button><button onClick={() => { resetPaymentForm(); setShowPaymentForm(true); setShowMilestoneForm(false); }} className="rounded-xl bg-[#30483e] px-4 py-2 text-sm font-medium text-white">Record Payment</button></div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 md:mb-5 md:gap-3">
+          <h2 className="vivah-display text-2xl font-semibold text-primary">All Vendors ({filtered.length})</h2>
+          <div className="w-full sm:w-80">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search vendors or category..." aria-label="Search vendors" className="vivah-input w-full" />
           </div>
-          {showMilestoneForm && <form onSubmit={saveMilestone} className="mt-5 grid gap-3 rounded-xl bg-[#f8f7f4] p-4 md:grid-cols-2">
-            <input required value={milestoneTitle} onChange={(e) => setMilestoneTitle(e.target.value)} placeholder="Milestone (e.g. Advance)" className="rounded-lg border bg-white p-3 text-sm" />
-            <input required type="number" min="0.01" step="0.01" value={milestoneAmount} onChange={(e) => setMilestoneAmount(e.target.value)} placeholder="Scheduled amount (₹)" className="rounded-lg border bg-white p-3 text-sm" />
-            <input type="date" value={milestoneDueDate} onChange={(e) => setMilestoneDueDate(e.target.value)} className="rounded-lg border bg-white p-3 text-sm" />
-            <input value={milestoneNotes} onChange={(e) => setMilestoneNotes(e.target.value)} placeholder="Notes (optional)" className="rounded-lg border bg-white p-3 text-sm" />
-            <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-lg bg-[#30483e] px-4 py-2 text-sm text-white">{saving ? "Saving..." : editingMilestoneId ? "Update Milestone" : "Save Milestone"}</button><button type="button" onClick={resetMilestoneForm} className="rounded-lg bg-white px-4 py-2 text-sm">Cancel</button></div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="vivah-card p-8 text-center text-sm text-muted">
+            No vendors found. Add your first vendor or adjust your search.
+          </div>
+        ) : (
+          <div className="grid gap-3 md:gap-5 lg:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((v) => {
+              const paymentProgress = v.agreed_amount > 0
+                ? Math.min(100, Math.max(0, (v.paid / v.agreed_amount) * 100))
+                : 0;
+              const isSelected = selectedVendor === v.id;
+              return (
+                <article key={v.id} className={`vivah-card flex min-w-0 flex-col overflow-hidden ${isSelected ? "ring-2 ring-[#94556f]" : ""}`}>
+                  <div className="relative overflow-hidden border-b border-border bg-linear-to-br from-[#f4e1e7] to-[#fbf4ef] p-4 md:p-5">
+                    <WeddingArt variant="botanical" className="pointer-events-none absolute -bottom-8 -right-3 h-32 w-32 text-secondary opacity-[0.12]" />
+                    <div className="relative flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => toggleVendorDetails(v.id)}
+                          aria-expanded={isSelected}
+                          className="vivah-display break-words text-left text-3xl font-semibold text-primary hover:underline"
+                        >
+                          {v.name}
+                        </button>
+                        <p className="mt-1 text-sm text-secondary">{v.category || "Uncategorized"}</p>
+                      </div>
+                      <span className={`rounded-full px-3 py-1 text-xs font-medium ${
+                        v.booking_status === "Booked" || v.booking_status === "Completed"
+                          ? "bg-green-100 text-green-800"
+                          : v.booking_status === "Cancelled"
+                            ? "bg-rose-100 text-rose-800"
+                            : "bg-white text-primary"
+                      }`}>
+                        {v.booking_status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-3 p-4 md:gap-4 md:p-5">
+                    {(v.phone || v.email) && (
+                      <div className="space-y-1 text-sm text-muted">
+                        {v.phone && <p>Phone: <a href={`tel:${v.phone.replace(/[^\d+]/g, "")}`} className="break-all text-secondary hover:underline">{v.phone}</a></p>}
+                        {v.email && <p className="break-words">Email: <a href={`mailto:${v.email}`} className="text-secondary hover:underline">{v.email}</a></p>}
+                      </div>
+                    )}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span className="text-muted">Agreed amount</span>
+                        <span className="font-semibold text-primary">{money(v.agreed_amount)}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span className="text-muted">Paid</span>
+                        <span className="font-semibold text-primary">{money(v.paid)}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 text-sm">
+                        <span className="text-muted">Outstanding</span>
+                        <span className="font-semibold text-primary">{money(v.outstanding)}</span>
+                      </div>
+                      {v.agreed_amount > 0 && (
+                        <div>
+                          <div className="mb-2 flex justify-between text-xs text-muted">
+                            <span>Payment progress</span>
+                            <span>{Math.round(paymentProgress)}%</span>
+                          </div>
+                          <div role="progressbar" aria-label={`Payment progress for ${v.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(paymentProgress)} className="h-2 overflow-hidden rounded-full bg-blush-light">
+                            <div className="h-full rounded-full bg-[#94556f]" style={{ width: `${paymentProgress}%` }} />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    {v.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">{v.notes}</p>}
+                    <div className="mt-auto border-t border-border pt-4">
+                      <button type="button" disabled={saving} onClick={() => toggleVendorDetails(v.id)} aria-expanded={isSelected} className="w-full rounded-xl bg-[#502638] px-4 py-3 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50">
+                        {isSelected ? "Close Payment Schedule" : "View Payment Schedule →"}
+                      </button>
+                      <div className="mt-3 flex gap-4 text-sm">
+                        <button type="button" disabled={saving} onClick={() => { editVendor(v); if (window.matchMedia("(min-width: 768px)").matches) window.scrollTo({ top: 0, behavior: "smooth" }); }} className="font-medium text-primary hover:underline disabled:opacity-50">Edit</button>
+                        <button type="button" disabled={saving} onClick={() => deleteVendor(v)} className="font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {selected && <section id="vendor-payment-schedule" className="mt-5 scroll-mt-24 vivah-card p-3 sm:p-5 md:mt-7 md:scroll-mt-6 md:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex w-full items-start justify-between gap-2 sm:w-auto">
+              <div className="min-w-0">
+                <h2 className="vivah-display break-words text-2xl font-semibold text-primary">{selected.name} – Payment Schedule</h2>
+                <p className="mt-1 text-sm text-muted">Planned milestones and linked expense records.</p>
+              </div>
+              <button type="button" disabled={saving} onClick={() => toggleVendorDetails(selected.id)} className="shrink-0 rounded-lg border border-border px-2.5 py-2 text-xs text-secondary hover:bg-blush-light disabled:opacity-50 sm:hidden">Close</button>
+            </div>
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+              <button type="button" disabled={saving} onClick={() => toggleVendorDetails(selected.id)} className="hidden rounded-xl border border-border px-4 py-2 text-sm text-secondary hover:bg-blush-light sm:block">Close</button>
+              <button type="button" disabled={saving} onClick={() => { resetMilestoneForm(); setShowMilestoneForm(true); setShowPaymentForm(false); }} className="min-w-0 rounded-xl border border-secondary bg-white px-2 py-3 text-sm font-medium text-primary hover:bg-blush-light disabled:opacity-50 sm:px-4 sm:py-2">+ Add Milestone</button>
+              <button type="button" disabled={saving} onClick={() => { resetPaymentForm(); setShowPaymentForm(true); setShowMilestoneForm(false); }} className="min-w-0 rounded-xl bg-[#502638] px-2 py-3 text-sm font-medium text-white disabled:opacity-50 sm:px-4 sm:py-2">Record Payment</button>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-background p-3 sm:mt-5 sm:grid-cols-3 sm:p-4">
+            {[
+              ["Agreed amount", money(selected.agreed_amount)],
+              ["Paid", money(selected.paid)],
+              ["Outstanding", money(selected.outstanding)],
+            ].map(([label, value], index) => (
+              <div key={label} className={`min-w-0 ${index === 0 ? "col-span-2 border-b border-border pb-2 sm:col-span-1 sm:border-0 sm:pb-0" : ""}`}>
+                <p className="text-xs text-muted">{label}</p>
+                <p className={`mt-1 break-words font-semibold text-primary tabular-nums ${index === 0 ? "text-2xl sm:text-xl" : "text-lg sm:text-xl"}`}>{value}</p>
+              </div>
+            ))}
+          </div>
+          {message && <p className="mt-4 rounded-xl bg-blush-light p-3 text-sm text-primary">{message}</p>}
+          {showMilestoneForm && <form id="vendor-milestone-form" onSubmit={saveMilestone} className="mt-5 grid scroll-mt-24 gap-3 rounded-xl bg-background p-3 md:grid-cols-2 md:p-4">
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Milestone title</span>
+              <input required value={milestoneTitle} onChange={(e) => setMilestoneTitle(e.target.value)} placeholder="Milestone (e.g. Advance)" className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Scheduled amount (₹)</span>
+              <input required type="number" min="0.01" step="0.01" value={milestoneAmount} onChange={(e) => setMilestoneAmount(e.target.value)} placeholder="Scheduled amount (₹)" className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Due date</span>
+              <input type="date" value={milestoneDueDate} onChange={(e) => setMilestoneDueDate(e.target.value)} className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Notes (optional)</span>
+              <input value={milestoneNotes} onChange={(e) => setMilestoneNotes(e.target.value)} placeholder="Notes (optional)" className="vivah-input w-full min-w-0" />
+            </label>
+            <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-xl bg-[#502638] px-4 py-2 text-sm text-white hover:bg-[#6a354a] disabled:opacity-50">{saving ? "Saving..." : editingMilestoneId ? "Update Milestone" : "Save Milestone"}</button><button type="button" disabled={saving} onClick={resetMilestoneForm} className="rounded-xl border border-border bg-white px-4 py-2 text-sm text-primary hover:bg-blush-light">Cancel</button></div>
           </form>}
-          {showPaymentForm && <form onSubmit={savePayment} className="mt-5 grid gap-3 rounded-xl bg-[#f8f7f4] p-4 md:grid-cols-2">
-            <select value={paymentMilestoneId} onChange={(e) => setPaymentMilestoneId(e.target.value)} className="rounded-lg border bg-white p-3 text-sm"><option value="">General vendor payment (not linked to milestone)</option>{selectedMilestones.map((m) => <option key={m.id} value={m.id}>{m.title} – {money(m.amount)}</option>)}</select>
-            <input required type="number" min="0.01" step="0.01" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} placeholder="Actual amount paid (₹)" className="rounded-lg border bg-white p-3 text-sm" />
-            <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="rounded-lg border bg-white p-3 text-sm" />
-            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="rounded-lg border bg-white p-3 text-sm"><option>Bank Transfer</option><option>UPI</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select>
-            <input value={paymentNotes} onChange={(e) => setPaymentNotes(e.target.value)} placeholder="Notes (optional)" className="rounded-lg border bg-white p-3 text-sm md:col-span-2" />
-            <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-lg bg-[#30483e] px-4 py-2 text-sm text-white">{saving ? "Saving..." : editingPaymentId ? "Update Payment" : "Save Payment"}</button><button type="button" onClick={resetPaymentForm} className="rounded-lg bg-white px-4 py-2 text-sm">Cancel</button></div>
-            <p className="text-xs text-[#898d85] md:col-span-2">This payment is also recorded in Expenses. Editing or deleting it here updates that same expense record.</p>
+          {showPaymentForm && <form id="vendor-payment-form" onSubmit={savePayment} className="mt-5 grid scroll-mt-24 gap-3 rounded-xl bg-background p-3 md:grid-cols-2 md:p-4">
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Payment milestone</span>
+              <select value={paymentMilestoneId} onChange={(e) => setPaymentMilestoneId(e.target.value)} className="vivah-input w-full min-w-0"><option value="">General vendor payment (not linked to milestone)</option>{selectedMilestones.map((m) => <option key={m.id} value={m.id}>{m.title} – {money(m.amount)}</option>)}</select>
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Actual amount paid (₹)</span>
+              <input required type="number" min="0.01" step="0.01" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} placeholder="Actual amount paid (₹)" className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Payment date</span>
+              <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="vivah-input w-full min-w-0" />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-2 block text-sm font-medium text-primary">Payment method</span>
+              <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="vivah-input w-full min-w-0"><option>Bank Transfer</option><option>UPI</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option></select>
+            </label>
+            <label className="block min-w-0 md:col-span-2">
+              <span className="mb-2 block text-sm font-medium text-primary">Notes (optional)</span>
+              <input value={paymentNotes} onChange={(e) => setPaymentNotes(e.target.value)} placeholder="Notes (optional)" className="vivah-input w-full min-w-0" />
+            </label>
+            <div className="flex gap-2 md:col-span-2"><button disabled={saving} className="rounded-xl bg-[#502638] px-4 py-2 text-sm text-white hover:bg-[#6a354a] disabled:opacity-50">{saving ? "Saving..." : editingPaymentId ? "Update Payment" : "Save Payment"}</button><button type="button" disabled={saving} onClick={resetPaymentForm} className="rounded-xl border border-border bg-white px-4 py-2 text-sm text-primary hover:bg-blush-light">Cancel</button></div>
+            <p className="text-xs text-muted md:col-span-2">This payment is also recorded in Expenses. Editing or deleting it here updates that same expense record.</p>
           </form>}
 
-          <h3 className="mt-6 mb-2 text-sm font-semibold text-[#555b53]">Planned payment milestones</h3>
-          <div className="overflow-x-auto rounded-xl border border-[#eae8e2]"><table className="w-full min-w-[650px] text-left text-sm">
-            <thead className="bg-[#f5f3ee] text-[#777d73]"><tr><th className="p-3">Milestone</th><th className="p-3">Due Date</th><th className="p-3">Scheduled</th><th className="p-3">Paid</th><th className="p-3">Remaining</th><th className="p-3">Actions</th></tr></thead>
-            <tbody>{selectedMilestones.map((m) => { const paid = selectedPayments.filter((e) => e.milestone_id === m.id && e.status === "Paid").reduce((s, e) => s + e.amount, 0); return <tr key={m.id} className="border-t border-[#efeee9]"><td className="p-3 font-medium">{m.title}<div className="text-xs text-[#898d85]">{m.notes}</div></td><td className="p-3">{m.due_date || "—"}</td><td className="p-3">{money(m.amount)}</td><td className="p-3">{money(paid)}</td><td className="p-3">{money(Math.max(0, m.amount - paid))}</td><td className="p-3"><div className="flex gap-3"><button onClick={() => editMilestone(m)} className="text-[#30483e] hover:underline">Edit</button><button disabled={saving} onClick={() => deleteMilestone(m)} className="text-red-600 hover:underline disabled:opacity-50">Delete</button></div></td></tr>; })}
-              {selectedMilestones.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-[#898d85]">No payment milestones added yet.</td></tr>}</tbody>
+          <h3 className="mt-6 mb-3 vivah-display text-2xl font-semibold text-primary">Planned payment milestones</h3>
+          {/* Milestone cards on phones and narrow tablets */}
+          <div className="grid gap-3 lg:hidden">
+            {selectedMilestones.map((m) => {
+              const paid = selectedPayments.filter((e) => e.milestone_id === m.id && e.status === "Paid").reduce((s, e) => s + e.amount, 0);
+              const remaining = Math.max(0, m.amount - paid);
+              const progress = m.amount > 0 ? Math.min(100, Math.max(0, paid / m.amount * 100)) : 0;
+              const fullyPaid = remaining === 0;
+              return (
+                <article key={m.id} className="min-w-0 rounded-xl border border-border bg-white p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="break-words text-base font-semibold text-primary">{m.title}</h4>
+                      <p className="mt-1 text-xs text-muted">
+                        {m.due_date ? "Due: " + new Date(m.due_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "No due date"}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${fullyPaid ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                      {fullyPaid ? "Paid" : paid > 0 ? "Partially paid" : "Pending"}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-xs text-muted">Scheduled amount</p>
+                  <p className="mt-0.5 break-words text-2xl font-semibold tracking-tight text-primary tabular-nums">{money(m.amount)}</p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted">Paid</p>
+                      <p className="mt-1 break-words text-sm font-semibold text-primary">{money(paid)}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted">Remaining</p>
+                      <p className="mt-1 break-words text-sm font-semibold text-primary">{money(remaining)}</p>
+                    </div>
+                  </div>
+                  <div role="progressbar" aria-label={`Payment progress for ${m.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="mt-3 h-2 overflow-hidden rounded-full bg-blush-light">
+                    <div className="h-full rounded-full bg-[#94556f]" style={{ width: `${progress}%` }} />
+                  </div>
+                  {m.notes && <p className="mt-3 whitespace-pre-wrap break-words text-xs text-muted">{m.notes}</p>}
+                  <div className="mt-3 flex items-center justify-between border-t border-border pt-1">
+                    <button type="button" disabled={saving} onClick={() => editMilestone(m)} className="min-h-10 px-1 text-sm font-medium text-primary hover:underline disabled:opacity-50">Edit</button>
+                    <button type="button" disabled={saving} onClick={() => deleteMilestone(m)} className="min-h-10 px-1 text-sm font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                  </div>
+                </article>
+              );
+            })}
+            {selectedMilestones.length === 0 && <p className="rounded-xl border border-border p-5 text-center text-sm text-muted">No payment milestones added yet.</p>}
+          </div>
+          <div className="hidden overflow-x-auto lg:block rounded-xl border border-border"><table className="w-full min-w-[650px] text-left text-sm">
+            <thead className="bg-[#f4e8eb] text-primary"><tr><th className="p-3">Milestone</th><th className="p-3">Due Date</th><th className="p-3">Scheduled</th><th className="p-3">Paid</th><th className="p-3">Remaining</th><th className="p-3">Actions</th></tr></thead>
+            <tbody>{selectedMilestones.map((m) => { const paid = selectedPayments.filter((e) => e.milestone_id === m.id && e.status === "Paid").reduce((s, e) => s + e.amount, 0); return <tr key={m.id} className="border-t border-border transition hover:bg-[#fbf5f7]"><td className="p-3 font-medium">{m.title}<div className="text-xs text-muted">{m.notes}</div></td><td className="p-3">{m.due_date || "—"}</td><td className="p-3">{money(m.amount)}</td><td className="p-3">{money(paid)}</td><td className="p-3">{money(Math.max(0, m.amount - paid))}</td><td className="p-3"><div className="flex gap-3"><button disabled={saving} onClick={() => editMilestone(m)} className="text-primary hover:underline">Edit</button><button disabled={saving} onClick={() => deleteMilestone(m)} className="text-red-600 hover:underline disabled:opacity-50">Delete</button></div></td></tr>; })}
+              {selectedMilestones.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted">No payment milestones added yet.</td></tr>}</tbody>
           </table></div>
 
-          <h3 className="mt-6 mb-2 text-sm font-semibold text-[#555b53]">Actual payments recorded</h3>
-          <div className="overflow-x-auto rounded-xl border border-[#eae8e2]"><table className="w-full min-w-[650px] text-left text-sm">
-            <thead className="bg-[#f5f3ee] text-[#777d73]"><tr><th className="p-3">Payment</th><th className="p-3">Date</th><th className="p-3">Amount</th><th className="p-3">Method</th><th className="p-3">Actions</th></tr></thead>
-            <tbody>{selectedPayments.map((e) => <tr key={e.id} className="border-t border-[#efeee9]"><td className="p-3 font-medium">{e.title || "Vendor payment"}<div className="text-xs text-[#898d85]">{e.notes}</div></td><td className="p-3">{e.expense_date || "—"}</td><td className="p-3">{money(e.amount)}</td><td className="p-3">{e.payment_method || "—"}</td><td className="p-3"><div className="flex gap-3"><button onClick={() => editPayment(e)} className="text-[#30483e] hover:underline">Edit</button><button disabled={saving} onClick={() => deletePayment(e)} className="text-red-600 hover:underline disabled:opacity-50">Delete</button></div></td></tr>)}
-              {selectedPayments.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-[#898d85]">No payments recorded yet.</td></tr>}</tbody>
+          <h3 className="mt-6 mb-3 vivah-display text-2xl font-semibold text-primary">Linked payment records</h3>
+          <p className="mb-3 text-xs text-muted">Only paid records count toward the amount paid.</p>
+          {/* Linked payment cards on smaller screens */}
+          <div className="grid gap-3 lg:hidden">
+            {selectedPayments.map((e) => (
+              <article key={e.id} className="min-w-0 rounded-xl border border-border bg-white p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="break-words text-base font-semibold leading-snug text-primary">{e.title || "Vendor payment"}</h4>
+                    <p className="mt-1 break-words text-xs text-muted">
+                      {e.expense_date ? new Date(e.expense_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "No payment date"}
+                      {e.payment_method ? " · " + e.payment_method : ""}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${e.status === "Paid" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{e.status}</span>
+                </div>
+                <p className="mt-3 break-words text-2xl font-semibold tracking-tight text-primary tabular-nums">{money(e.amount)}</p>
+                {e.notes && <p className="mt-2 whitespace-pre-wrap break-words text-xs text-muted">{e.notes}</p>}
+                <div className="mt-3 flex items-center justify-between border-t border-border pt-1">
+                  <button type="button" disabled={saving} onClick={() => editPayment(e)} className="min-h-10 px-1 text-sm font-medium text-primary hover:underline disabled:opacity-50">{e.status === "Pending" ? "Record as paid" : "Edit"}</button>
+                  <button type="button" disabled={saving} onClick={() => deletePayment(e)} className="min-h-10 px-1 text-sm font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                </div>
+              </article>
+            ))}
+            {selectedPayments.length === 0 && <p className="rounded-xl border border-border p-5 text-center text-sm text-muted">No payments recorded yet.</p>}
+          </div>
+          <div className="hidden overflow-x-auto lg:block rounded-xl border border-border"><table className="w-full min-w-[650px] text-left text-sm">
+            <thead className="bg-[#f4e8eb] text-primary"><tr><th className="p-3">Payment</th><th className="p-3">Date</th><th className="p-3">Amount</th><th className="p-3">Method</th><th className="p-3">Status</th><th className="p-3">Actions</th></tr></thead>
+            <tbody>{selectedPayments.map((e) => <tr key={e.id} className="border-t border-border transition hover:bg-[#fbf5f7]"><td className="p-3 font-medium">{e.title || "Vendor payment"}<div className="text-xs text-muted">{e.notes}</div></td><td className="p-3">{e.expense_date || "—"}</td><td className="p-3">{money(e.amount)}</td><td className="p-3">{e.payment_method || "—"}</td><td className="p-3"><span className={`rounded-full px-3 py-1 text-xs font-medium ${e.status === "Paid" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{e.status}</span></td><td className="p-3"><div className="flex gap-3"><button disabled={saving} onClick={() => editPayment(e)} className="text-primary hover:underline">{e.status === "Pending" ? "Record as paid" : "Edit"}</button><button disabled={saving} onClick={() => deletePayment(e)} className="text-red-600 hover:underline disabled:opacity-50">Delete</button></div></td></tr>)}
+              {selectedPayments.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-muted">No payments recorded yet.</td></tr>}</tbody>
           </table></div>
         </section>}
       </section>

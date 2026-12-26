@@ -6,6 +6,8 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useWeddingAccess } from "@/lib/useWeddingAccess";
 import * as XLSX from "xlsx";
+import WeddingArt from "../components/ui/WeddingArt";
+import VivahIcon from "../components/ui/VivahIcon";
 
 type GuestFamily = {
   id: string;
@@ -66,6 +68,15 @@ const canManageGuests = role === "owner" || role === "admin";
   const [importRows, setImportRows] = useState<ImportRow[]>([]);
   const [importFileName, setImportFileName] = useState("");
   const [importing, setImporting] = useState(false);
+
+  // Bring the existing form into view when it is opened on a phone or tablet.
+  useEffect(() => {
+    if (showForm && window.matchMedia("(max-width: 1023px)").matches) {
+      document.getElementById("guest-family-form")?.scrollIntoView({
+        block: "start",
+      });
+    }
+  }, [showForm, editingId]);
 
   useEffect(() => {
     async function loadGuests() {
@@ -591,28 +602,31 @@ function exportToExcel() {
 
   XLSX.writeFile(workbook, "Vivah_Guest_List.xlsx");
 }
-  if (loading) {
+  if (loading || accessLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4]">
-        Loading your guest families...
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <WeddingArt variant="lotus" className="mx-auto mb-4 h-16 w-16 text-secondary" />
+          <p className="text-sm text-muted">Loading your guest families...</p>
+        </div>
       </main>
     );
   }
 if (accessError || !activeWedding || !role) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4] p-6">
-      <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
-        <h2 className="text-xl font-semibold">
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="vivah-card max-w-md p-8 text-center">
+        <h2 className="vivah-display text-3xl text-primary">
           Access Restricted
         </h2>
 
-        <p className="mt-3 text-sm text-[#82877f]">
+        <p className="mt-3 text-sm text-muted">
           You do not have permission to access this wedding workspace.
         </p>
 
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white"
+          className="mt-6 inline-block rounded-xl bg-[#502638] px-5 py-3 text-sm text-white"
         >
           Back to Dashboard
         </Link>
@@ -621,23 +635,24 @@ if (accessError || !activeWedding || !role) {
   );
 }
   return (
-    <main className="min-h-screen bg-[#f8f7f4] text-[#292b28]">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eae8e2] bg-white px-6 py-5 md:px-10">
+    <main className="min-h-screen bg-background text-foreground">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 pt-4 md:gap-5 md:px-8 md:pb-6 md:pt-7 xl:px-10">
         <div>
-          <Link href="/" className="text-sm text-[#829184]">
+          <Link href="/" className="text-sm text-secondary">
             ← Back to Dashboard
           </Link>
 
-          <h1 className="mt-2 text-2xl font-semibold">
-            Guest Management
-          </h1>
+          <div className="mt-2 flex items-center gap-3">
+            <h1 className="vivah-page-title">Guest Management</h1>
+            <WeddingArt variant="lotus" className="h-10 w-10 shrink-0 text-secondary opacity-80" />
+          </div>
 
-          <p className="mt-1 text-sm text-[#898d85]">
+          <p className="mt-1 text-sm text-muted">
             Manage your wedding guests and families.
           </p>
         </div>
 {canManageGuests && (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:gap-3">
           <button
             onClick={() => {
               setShowImportPanel((open) => !open);
@@ -645,13 +660,13 @@ if (accessError || !activeWedding || !role) {
               setImportFileName("");
               setMessage("");
             }}
-            className="rounded-xl border border-[#30483e] px-5 py-3 text-sm font-medium text-[#30483e]"
+            className="flex-1 whitespace-nowrap rounded-xl border border-secondary bg-white px-3 py-2.5 text-sm font-medium text-primary transition hover:bg-blush-light sm:flex-none sm:px-5 sm:py-3"
           >
             Import Excel
           </button>
           <button
             onClick={openAddForm}
-            className="rounded-xl bg-[#30483e] px-5 py-3 text-sm font-medium text-white"
+            className="flex-1 whitespace-nowrap rounded-xl bg-[#502638] px-3 py-2.5 text-sm font-medium text-white transition hover:bg-[#6a354a] sm:flex-none sm:px-5 sm:py-3"
           >
             + Add Family
           </button>
@@ -659,37 +674,44 @@ if (accessError || !activeWedding || !role) {
         )}
       </header>
 
-      <section className="p-6 md:p-10">
+      <section className="mx-auto w-full max-w-[1600px] px-4 pb-10 md:px-8 xl:px-10">
         {message && (
-          <div className="mb-5 rounded-xl border border-[#eae8e2] bg-white p-4 text-sm">
+          <div role="status" className="mb-5 rounded-xl border border-border bg-blush-light p-4 text-sm text-primary">
             {message}
           </div>
         )}
 
-        <div className="mb-7 grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <div className="mb-4 grid grid-cols-6 gap-2 sm:mb-7 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
           {[
             ["Total Families", guests.length],
             ["Total People", totalPeople],
             ["Total Adults", totalAdults],
             ["Total Children", totalChildren],
             ["Confirmed Families", confirmed],
-          ].map(([label, value]) => (
+          ].map(([label, value], index) => (
             <div
               key={label}
-              className="rounded-2xl border border-[#eae8e2] bg-white p-5"
+              className={`vivah-card min-w-0 p-2.5 sm:col-span-1 sm:p-4 md:p-5 ${
+                index < 2 ? "col-span-3" : "col-span-2"
+              }`}
             >
-              <p className="text-sm text-[#858981]">{label}</p>
-              <p className="mt-3 text-3xl font-semibold">{value}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-muted sm:text-sm">{label}</p>
+                <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blush-light text-secondary sm:flex">
+                  <VivahIcon name={label === "Confirmed Families" ? "tasks" : "guests"} />
+                </span>
+              </div>
+              <p className="mt-1.5 text-2xl font-semibold tracking-tight text-primary sm:mt-3 sm:text-3xl">{value}</p>
             </div>
           ))}
         </div>
 
         {canManageGuests && showImportPanel && (
-          <section className="mb-7 rounded-2xl border border-[#eae8e2] bg-white p-6">
+          <section className="mb-7 vivah-card p-4 md:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">Import Guest Families</h2>
-                <p className="mt-1 text-sm text-[#898d85]">
+                <h2 className="vivah-display text-2xl font-semibold text-primary">Import Guest Families</h2>
+                <p className="mt-1 text-sm text-muted">
                   Upload the Vivah Excel template. Rows with errors or possible duplicates will be skipped.
                 </p>
               </div>
@@ -700,7 +722,7 @@ if (accessError || !activeWedding || !role) {
                   setImportRows([]);
                   setImportFileName("");
                 }}
-                className="rounded-lg bg-[#f1f0ec] px-3 py-2 text-sm"
+                className="rounded-lg bg-blush-light px-3 py-2 text-sm text-primary hover:bg-[#ead1d9]"
               >
                 Close
               </button>
@@ -710,11 +732,11 @@ if (accessError || !activeWedding || !role) {
               <button
                 type="button"
                 onClick={downloadImportTemplate}
-                className="rounded-xl border border-[#30483e] px-4 py-3 text-sm font-medium text-[#30483e]"
+                className="rounded-xl border border-secondary bg-white px-4 py-3 text-sm font-medium text-primary transition hover:bg-blush-light"
               >
                 Download Excel Template
               </button>
-              <label className="cursor-pointer rounded-xl bg-[#30483e] px-4 py-3 text-sm font-medium text-white">
+              <label className="cursor-pointer rounded-xl bg-[#502638] px-4 py-3 text-sm font-medium text-white">
                 Choose Excel File
                 <input
                   type="file"               
@@ -724,7 +746,7 @@ if (accessError || !activeWedding || !role) {
                 />
               </label>
               {importFileName && (
-                <span className="text-sm text-[#898d85]">{importFileName}</span>
+                <span className="text-sm text-muted">{importFileName}</span>
               )}
             </div>
 
@@ -740,9 +762,9 @@ if (accessError || !activeWedding || !role) {
                   </span>
                 </div>
 
-                <div className="mt-4 overflow-x-auto rounded-xl border border-[#eae8e2]">
+                <div className="mt-4 overflow-x-auto rounded-xl border border-border">
                   <table className="w-full min-w-[850px] text-left text-sm">
-                    <thead className="bg-[#f5f3ee] text-[#777d73]">
+                    <thead className="bg-[#f4e8eb] text-primary">
                       <tr>
                         <th className="p-3">Excel Row</th>
                         <th className="p-3">Contact Person</th>
@@ -757,7 +779,7 @@ if (accessError || !activeWedding || !role) {
                     </thead>
                     <tbody>
                       {importRows.map((row) => (
-                        <tr key={row.rowNumber} className="border-t border-[#efeee9]">
+                        <tr key={row.rowNumber} className="border-t border-border transition hover:bg-[#fbf5f7]">
                           <td className="p-3">{row.rowNumber}</td>
                           <td className="p-3">{row.name || "—"}</td>
                           <td className="p-3">{row.city || "—"}</td>
@@ -784,7 +806,7 @@ if (accessError || !activeWedding || !role) {
                     type="button"
                     onClick={importGuestFamilies}
                     disabled={importing || importRows.every((row) => row.errors.length > 0)}
-                    className="rounded-xl bg-[#30483e] px-5 py-3 text-sm font-medium text-white disabled:opacity-50"
+                    className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#6a354a] disabled:opacity-50"
                   >
                     {importing ? "Importing..." : `Import ${importRows.filter((row) => row.errors.length === 0).length} Families`}
                   </button>
@@ -794,7 +816,7 @@ if (accessError || !activeWedding || !role) {
                       setImportRows([]);
                       setImportFileName("");
                     }}
-                    className="rounded-xl bg-[#f1f0ec] px-5 py-3 text-sm"
+                    className="rounded-xl bg-blush-light px-5 py-3 text-sm font-medium text-primary hover:bg-[#ead1d9]"
                   >
                     Clear Preview
                   </button>
@@ -806,30 +828,39 @@ if (accessError || !activeWedding || !role) {
 
         {canManageGuests && showForm && (
           <form
+            id="guest-family-form"
             onSubmit={saveGuest}
-            className="mb-7 rounded-2xl border border-[#eae8e2] bg-white p-6"
+            className="mb-7 scroll-mt-24 vivah-card p-4 md:p-6"
           >
-            <h2 className="mb-5 text-lg font-semibold">
+            <h2 className="mb-5 vivah-display text-2xl font-semibold text-primary">
               {editingId ? "Edit Guest Family" : "Add a Guest Family"}
             </h2>
 
             <div className="grid gap-4 md:grid-cols-2">
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Contact person</span>
               <input
                 required
                 placeholder="Contact person name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               />
+              </label>
 
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">City</span>
               <input
                 required
                 placeholder="Enter city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               />
+              </label>
 
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Phone number</span>
               <input
                 type="tel"
                 inputMode="numeric"
@@ -841,18 +872,24 @@ if (accessError || !activeWedding || !role) {
                 onChange={(e) =>
                   setPhone(e.target.value.replace(/\D/g, ""))
                 }
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               />
+              </label>
 
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Wedding side</span>
               <select
                 value={side}
                 onChange={(e) => setSide(e.target.value)}
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               >
                 <option value="groom">Groom</option>
                 <option value="bride">Bride</option>
               </select>
+              </label>
 
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Adults</span>
               <input
                 type="number"
                 min="0"
@@ -860,9 +897,12 @@ if (accessError || !activeWedding || !role) {
                 placeholder="Adults"
                 value={adults}
                 onChange={(e) => setAdults(e.target.value)}
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               />
+              </label>
 
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Children</span>
               <input
                 type="number"
                 min="0"
@@ -870,33 +910,40 @@ if (accessError || !activeWedding || !role) {
                 placeholder="Children"
                 value={children}
                 onChange={(e) => setChildren(e.target.value)}
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               />
+              </label>
 
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Room number (optional)</span>
               <input
                 type="text"
                 placeholder="Room number (optional)"
                 value={roomNumber}
                 onChange={(e) => setRoomNumber(e.target.value)}
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               />
+              </label>
 
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">RSVP</span>
               <select
                 value={rsvp}
                 onChange={(e) => setRsvp(e.target.value)}
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full"
               >
                 <option value="Pending">Pending RSVP</option>
                 <option value="Confirmed">Confirmed</option>
                 <option value="Declined">Declined</option>
               </select>
+              </label>
             </div>
 
             {roomNumber.trim() && (
               <div className={`mt-4 rounded-xl border p-4 text-sm ${
                 roomOverCapacity
                   ? "border-amber-300 bg-amber-50 text-amber-900"
-                  : "border-[#eae8e2] bg-[#f8f7f4] text-[#526b5b]"
+                  : "border-border bg-background text-secondary"
               }`}>
                 <p className="font-semibold">
                   Room {roomNumber.trim()} · {proposedRoomOccupancy} / 6 people
@@ -913,7 +960,7 @@ if (accessError || !activeWedding || !role) {
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white disabled:opacity-50"
+                className="rounded-xl bg-[#502638] px-5 py-3 text-sm text-white disabled:opacity-50"
               >
                 {saving
                   ? "Saving..."
@@ -925,7 +972,7 @@ if (accessError || !activeWedding || !role) {
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-xl bg-[#f1f0ec] px-5 py-3 text-sm"
+                className="rounded-xl bg-blush-light px-5 py-3 text-sm font-medium text-primary hover:bg-[#ead1d9]"
               >
                 Cancel
               </button>
@@ -933,14 +980,14 @@ if (accessError || !activeWedding || !role) {
           </form>
         )}
 
-        <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-[#eae8e2] pb-3">
+        <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-3 md:mb-6 md:pb-4">
           <button
             type="button"
             onClick={() => setActiveTab("families")}
-            className={`rounded-xl px-5 py-3 text-sm font-medium ${
+            className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium sm:flex-none sm:px-5 sm:py-3 ${
               activeTab === "families"
-                ? "bg-[#30483e] text-white"
-                : "bg-white text-[#526b5b] border border-[#eae8e2]"
+                ? "bg-[#502638] text-white"
+                : "bg-white text-secondary border border-border"
             }`}
           >
             Guest Families
@@ -948,10 +995,10 @@ if (accessError || !activeWedding || !role) {
           <button
             type="button"
             onClick={() => setActiveTab("rooms")}
-            className={`rounded-xl px-5 py-3 text-sm font-medium ${
+            className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium sm:flex-none sm:px-5 sm:py-3 ${
               activeTab === "rooms"
-                ? "bg-[#30483e] text-white"
-                : "bg-white text-[#526b5b] border border-[#eae8e2]"
+                ? "bg-[#502638] text-white"
+                : "bg-white text-secondary border border-border"
             }`}
           >
             Room Allocation
@@ -960,49 +1007,135 @@ if (accessError || !activeWedding || !role) {
 
         {activeTab === "families" ? (
         <>
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-  <h2 className="mr-auto text-lg font-semibold">
+        <div className="mb-5">
+  <h2 className="vivah-display mb-2 text-2xl font-semibold text-primary md:mb-4">
     All Families
   </h2>
 
-  <input
-    value={search}
-    onChange={(e) => setSearch(e.target.value)}
-    placeholder="Search names, cities, phone, room no..."
-    className="w-full rounded-xl border border-[#e6e4de] bg-white px-4 py-3 text-sm md:w-64"
-  />
+  <div className="grid grid-cols-2 items-center gap-2 md:gap-3 xl:grid-cols-[minmax(0,1fr)_160px_160px_auto]">
 
-  <select
-    value={sideFilter}
-    onChange={(e) => setSideFilter(e.target.value)}
-    className="rounded-xl border border-[#e6e4de] bg-white px-4 py-3 text-sm"
-  >
-    <option value="all">All Sides</option>
-    <option value="groom">Groom's Side</option>
-    <option value="bride">Bride's Side</option>
-  </select>
+    <input
+      value={search}
+      onChange={(e) => setSearch(e.target.value)}
+      placeholder="Search name, city, phone, room..."
+      className="vivah-input col-span-2 min-w-0 xl:col-span-1"
+    />
 
-  <select
-    value={rsvpFilter}
-    onChange={(e) => setRsvpFilter(e.target.value)}
-    className="rounded-xl border border-[#e6e4de] bg-white px-4 py-3 text-sm"
-  >
-    <option value="all">All RSVP</option>
-    <option value="Confirmed">Confirmed</option>
-    <option value="Pending">Pending</option>
-    <option value="Declined">Declined</option>
-  </select>
-  <button
-  onClick={exportToExcel}
-  className="rounded-xl bg-[#30483e] px-4 py-3 text-sm font-medium text-white hover:bg-[#243a31]"
->
-  Export Excel
-</button>
+    <select
+      value={sideFilter}
+      onChange={(e) => setSideFilter(e.target.value)}
+      className="vivah-input min-w-0"
+      aria-label="Filter by wedding side"
+    >
+      <option value="all">All Sides</option>
+      <option value="groom">Groom&apos;s Side</option>
+      <option value="bride">Bride&apos;s Side</option>
+    </select>
+
+    <select
+      value={rsvpFilter}
+      onChange={(e) => setRsvpFilter(e.target.value)}
+      className="vivah-input min-w-0"
+      aria-label="Filter by RSVP"
+    >
+      <option value="all">All RSVP</option>
+      <option value="Confirmed">Confirmed</option>
+      <option value="Pending">Pending</option>
+      <option value="Declined">Declined</option>
+    </select>
+
+    <button
+      onClick={exportToExcel}
+      className="col-span-2 justify-self-end whitespace-nowrap rounded-xl bg-[#502638] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#6a354a] xl:col-span-1 xl:justify-self-stretch xl:px-5 xl:py-3"
+    >
+      Export Excel
+    </button>
+
+  </div>
 </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[#eae8e2] bg-white">
+        {/* Phone and tablet family cards */}
+        <div className="grid gap-3 lg:hidden">
+          {filtered.map((g) => (
+            <article key={g.id} className="vivah-card min-w-0 overflow-hidden p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="break-words text-base font-semibold text-primary">{g.name}</h3>
+                  <p className="mt-1 break-words text-xs text-muted">
+                    {g.city || "City not specified"} · {g.side === "groom" ? "Groom's side" : "Bride's side"}
+                  </p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                  g.rsvp === "Confirmed"
+                    ? "bg-green-100 text-green-800"
+                    : g.rsvp === "Pending"
+                    ? "bg-amber-100 text-amber-800"
+                    : "bg-red-100 text-red-800"
+                }`}>
+                  {g.rsvp}
+                </span>
+              </div>
+
+              <div className="mt-3 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-3 rounded-lg bg-blush-light p-3">
+                <div>
+                  <p className="text-xs text-muted">People</p>
+                  <p className="mt-0.5 text-lg font-semibold text-primary">{g.adults + g.children}</p>
+                  <p className="text-xs text-muted">{g.adults} adults · {g.children} children</p>
+                </div>
+                <div className="border-l border-border pl-3">
+                  <p className="text-xs text-muted">Room</p>
+                  <p className="mt-1 break-words text-sm font-semibold text-primary">{g.roomNumber || "Unassigned"}</p>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                <div className="min-w-0">
+                  {/^\+?\d{7,15}$/.test(g.phone.replace(/[^\d+]/g, "")) ? (
+                    <a
+                      href={`tel:${g.phone.replace(/[^\d+]/g, "")}`}
+                      className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary"
+                      aria-label={`Call ${g.name}`}
+                    >
+                      <span className="text-xs text-secondary">Call</span>
+                      <span>{g.phone}</span>
+                    </a>
+                  ) : (
+                    <span className="break-all text-sm text-muted">{g.phone || "No phone number"}</span>
+                  )}
+                </div>
+                {canManageGuests && (
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(g)}
+                      className="min-h-10 text-sm font-medium text-primary hover:underline"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteGuest(g)}
+                      disabled={deletingId === g.id}
+                      className="min-h-10 text-sm font-medium text-red-600 hover:underline disabled:opacity-50"
+                    >
+                      {deletingId === g.id ? "Deleting..." : "Delete"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </article>
+          ))}
+          {filtered.length === 0 && (
+            <div className="vivah-card p-6 text-center text-sm text-muted">
+              No families found.
+            </div>
+          )}
+        </div>
+
+        {/* Original desktop table */}
+        <div className="vivah-card hidden overflow-x-auto lg:block">
           <table className="w-full min-w-[950px] text-left text-sm">
-            <thead className="bg-[#f5f3ee] text-[#777d73]">
+            <thead className="bg-[#f4e8eb] text-primary">
               <tr>
                 <th className="p-4">Contact Person</th>
                 <th className="p-4">City</th>
@@ -1011,20 +1144,20 @@ if (accessError || !activeWedding || !role) {
                 <th className="p-4">People</th>
                 <th className="p-4">RSVP</th>
                 <th className="p-4">Room No.</th>
-                <th className="p-4">Actions</th>
+                {canManageGuests && <th className="p-4">Actions</th>}
               </tr>
             </thead>
 
             <tbody>
               {filtered.map((g) => (
-                <tr key={g.id} className="border-t border-[#efeee9]">
+                <tr key={g.id} className="border-t border-border transition hover:bg-[#fbf5f7]">
                   <td className="p-4 font-medium">{g.name}</td>
                   <td className="p-4">{g.city || "—"}</td>
                   <td className="p-4 capitalize">{g.side}</td>
                   <td className="p-4">{g.phone || "—"}</td>
                   <td className="p-4">
                     {g.adults + g.children}
-                    <span className="ml-1 text-xs text-[#898d85]">
+                    <span className="ml-1 text-xs text-muted">
                       ({g.adults} adults, {g.children} children)
                     </span>
                   </td>
@@ -1042,12 +1175,12 @@ if (accessError || !activeWedding || !role) {
                     </span>
                   </td>
                   <td className="p-4 font-medium">{g.roomNumber || "—"}</td>
+                  {canManageGuests && (
                   <td className="p-4">
-                    {canManageGuests && (
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => openEditForm(g)}
-                        className="font-medium text-[#30483e] hover:underline"
+                        className="font-medium text-primary hover:underline"
                       >
                         Edit
                       </button>
@@ -1060,16 +1193,16 @@ if (accessError || !activeWedding || !role) {
                         {deletingId === g.id ? "Deleting..." : "Delete"}
                       </button>
                     </div>
-                    )}
                   </td>
+                  )}
                 </tr>
               ))}
 
               {filtered.length === 0 && (
                 <tr>
                   <td
-                    colSpan={8}
-                    className="p-8 text-center text-[#898d85]"
+                    colSpan={canManageGuests ? 8 : 7}
+                    className="p-8 text-center text-muted"
                   >
                     No families found.
                   </td>
@@ -1081,23 +1214,23 @@ if (accessError || !activeWedding || !role) {
         </>
         ) : (
           <section>
-            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-[#eae8e2] bg-white p-5">
-                <p className="text-sm text-[#858981]">Rooms Allocated</p>
-                <p className="mt-2 text-3xl font-semibold">{roomGroups.length}</p>
+            <div className="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:gap-4">
+              <div className="vivah-card min-w-0 p-2.5 sm:p-5">
+                <p className="text-xs text-muted sm:text-sm">Rooms Allocated</p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-primary sm:mt-2 sm:text-3xl">{roomGroups.length}</p>
               </div>
-              <div className="rounded-2xl border border-[#eae8e2] bg-white p-5">
-                <p className="text-sm text-[#858981]">People with Rooms</p>
-                <p className="mt-2 text-3xl font-semibold">{assignedPeople}</p>
+              <div className="vivah-card min-w-0 p-2.5 sm:p-5">
+                <p className="text-xs text-muted sm:text-sm">People with Rooms</p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-primary sm:mt-2 sm:text-3xl">{assignedPeople}</p>
               </div>
-              <div className="rounded-2xl border border-[#eae8e2] bg-white p-5">
-                <p className="text-sm text-[#858981]">Families Unassigned</p>
-                <p className="mt-2 text-3xl font-semibold">{unassignedFamilies.length}</p>
+              <div className="vivah-card min-w-0 p-2.5 sm:p-5">
+                <p className="text-xs text-muted sm:text-sm">Families Unassigned</p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-primary sm:mt-2 sm:text-3xl">{unassignedFamilies.length}</p>
               </div>
             </div>
 
             {roomGroups.length === 0 ? (
-              <div className="rounded-2xl border border-[#eae8e2] bg-white p-8 text-center text-sm text-[#898d85]">
+              <div className="vivah-card p-8 text-center text-sm text-muted">
                 No rooms have been allocated yet. Add a room number to a family to see it here.
               </div>
             ) : (
@@ -1109,25 +1242,25 @@ if (accessError || !activeWedding || !role) {
                   );
                   const overCapacity = occupancy > 6;
                   return (
-                    <div key={room} className="rounded-2xl border border-[#eae8e2] bg-white p-5">
+                    <div key={room} className="vivah-card p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-xs font-medium uppercase tracking-wide text-[#898d85]">Room</p>
-                          <h3 className="mt-1 text-xl font-semibold">{room}</h3>
+                          <p className="text-xs font-medium uppercase tracking-wide text-muted">Room</p>
+                          <h3 className="vivah-display mt-1 text-3xl font-semibold text-primary">{room}</h3>
                         </div>
                         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
                           overCapacity
                             ? "bg-amber-100 text-amber-800"
                             : occupancy === 6
                             ? "bg-green-100 text-green-800"
-                            : "bg-[#f1f0ec] text-[#526b5b]"
+                            : "bg-blush-light text-secondary"
                         }`}>
                           {occupancy} / 6 people
                         </span>
                       </div>
-                      <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#eeede8]">
+                      <div className="mt-4 h-2 overflow-hidden rounded-full bg-blush-light">
                         <div
-                          className={`h-full rounded-full ${overCapacity ? "bg-amber-500" : "bg-[#78917e]"}`}
+                          className={`h-full rounded-full ${overCapacity ? "bg-amber-500" : "bg-[#94556f]"}`}
                           style={{ width: `${Math.min((occupancy / 6) * 100, 100)}%` }}
                         />
                       </div>
@@ -1138,14 +1271,14 @@ if (accessError || !activeWedding || !role) {
                       )}
                       <div className="mt-4 space-y-3">
                         {families.map((family) => (
-                          <div key={family.id} className="flex items-center justify-between gap-3 border-t border-[#efeee9] pt-3">
+                          <div key={family.id} className="flex items-center justify-between gap-3 border-t border-border pt-3">
                             <div className="min-w-0">
                               <p className="truncate text-sm font-medium">{family.name}</p>
-                              <p className="text-xs text-[#898d85]">
+                              <p className="text-xs text-muted">
                                 {family.side === "groom" ? "Groom's side" : "Bride's side"}
                               </p>
                             </div>
-                            <span className="shrink-0 text-sm text-[#526b5b]">
+                            <span className="shrink-0 text-sm text-secondary">
                               {family.adults + family.children} people
                             </span>
                           </div>
@@ -1157,21 +1290,21 @@ if (accessError || !activeWedding || !role) {
               </div>
             )}
 
-            <div className="mt-6 rounded-2xl border border-[#eae8e2] bg-white p-5">
-              <h3 className="font-semibold">Families Without Room Allocation</h3>
+            <div className="mt-6 vivah-card p-5">
+              <h3 className="vivah-display text-2xl font-semibold text-primary">Families Without Room Allocation</h3>
               {unassignedFamilies.length === 0 ? (
-                <p className="mt-2 text-sm text-[#898d85]">All families have a room number assigned.</p>
+                <p className="mt-2 text-sm text-muted">All families have a room number assigned.</p>
               ) : (
-                <div className="mt-3 divide-y divide-[#efeee9]">
+                <div className="mt-3 divide-y divide-border">
                   {unassignedFamilies.map((family) => (
                     <div key={family.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <div>
                         <p className="text-sm font-medium">{family.name}</p>
-                        <p className="text-xs text-[#898d85]">
+                        <p className="text-xs text-muted">
                           {family.side === "groom" ? "Groom's side" : "Bride's side"}
                         </p>
                       </div>
-                      <span className="text-sm text-[#526b5b]">{family.adults + family.children} people</span>
+                      <span className="text-sm text-secondary">{family.adults + family.children} people</span>
                     </div>
                   ))}
                 </div>
@@ -1180,7 +1313,7 @@ if (accessError || !activeWedding || !role) {
           </section>
         )}
 
-        <p className="mt-4 text-sm text-[#898d85]">
+        <p className="mt-4 text-sm text-muted">
           {pending} families are still awaiting RSVP.
         </p>
       </section>

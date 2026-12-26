@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import WeddingArt from "../components/ui/WeddingArt";
+import VivahIcon from "../components/ui/VivahIcon";
 import * as XLSX from "xlsx";
 import { supabase } from "@/lib/supabase";
 import { useWeddingAccess } from "@/lib/useWeddingAccess";
@@ -59,6 +61,13 @@ export default function ExpensesPage() {
   const [paidBy, setPaidBy] = useState("");
   const [vendorId, setVendorId] = useState("");
   const [notes, setNotes] = useState("");
+
+  // Bring the existing add/edit form into view below the sticky mobile header.
+  useEffect(() => {
+    if (showForm && window.matchMedia("(max-width: 1023px)").matches) {
+      document.getElementById("expense-form")?.scrollIntoView({ block: "start" });
+    }
+  }, [showForm, editingId]);
 
   async function loadData(id?: string) {
     const wid = id || weddingId;
@@ -235,20 +244,27 @@ export default function ExpensesPage() {
     XLSX.writeFile(workbook, "Vivah-Expenses.xlsx");
   }
 
-  if (loading) {
-    return <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4]">Loading your expenses...</main>;
+  if (loading || accessLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <WeddingArt variant="lotus" className="mx-auto mb-4 h-16 w-16 text-secondary" />
+          <p className="text-sm text-muted">Loading your expenses...</p>
+        </div>
+      </main>
+    );
   }
-if (role !== "owner" && role !== "admin") {
+if (accessError || !activeWedding || (role !== "owner" && role !== "admin")) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4] p-6">
-      <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
-        <h2 className="text-xl font-semibold">Access Restricted</h2>
-        <p className="mt-3 text-sm text-[#82877f]">
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="vivah-card max-w-md p-8 text-center">
+        <h2 className="vivah-display text-3xl text-primary">Access Restricted</h2>
+        <p className="mt-3 text-sm text-muted">
           You do not have permission to view wedding expenses.
         </p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white"
+          className="mt-6 inline-block rounded-xl bg-[#502638] px-5 py-3 text-sm text-white"
         >
           Back to Dashboard
         </Link>
@@ -258,105 +274,226 @@ if (role !== "owner" && role !== "admin") {
 }
 
   return (
-    <main className="min-h-screen bg-[#f8f7f4] text-[#292b28]">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eae8e2] bg-white px-6 py-5 md:px-10">
+    <main className="min-h-screen bg-background text-foreground">
+      <header className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 pb-4 pt-4 md:gap-5 md:px-8 md:pb-6 md:pt-7 xl:px-10">
         <div>
-          <Link href="/" className="text-sm text-[#829184]">← Back to Dashboard</Link>
-          <h1 className="mt-2 text-2xl font-semibold">Expense Management</h1>
-          <p className="mt-1 text-sm text-[#898d85]">Track vendor payments and all other wedding expenses in one place.</p>
+          <Link href="/" className="text-sm text-secondary">← Back to Dashboard</Link>
+          <div className="mt-2 flex items-center gap-3">
+            <h1 className="vivah-page-title">Expense Management</h1>
+            <WeddingArt variant="lotus" className="h-10 w-10 shrink-0 text-secondary opacity-80" />
+          </div>
+          <p className="mt-1 text-sm text-muted">Track vendor payments and all other wedding expenses in one place.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={exportToExcel} className="rounded-xl border border-[#30483e] px-4 py-3 text-sm font-medium text-[#30483e]">Export Excel</button>
-          <button onClick={() => { resetForm(); setShowForm(true); setMessage(""); }} className="rounded-xl bg-[#30483e] px-5 py-3 text-sm font-medium text-white">+ Add Expense</button>
+        <div className="flex w-full gap-2 sm:w-auto sm:flex-wrap">
+          <button onClick={exportToExcel} className="min-w-0 flex-1 rounded-xl border border-secondary bg-white px-2 py-3 text-sm font-medium text-primary transition hover:bg-blush-light sm:flex-none sm:px-4">Export Excel</button>
+          <button onClick={() => { resetForm(); setShowForm(true); setMessage(""); }} className="min-w-0 flex-1 rounded-xl bg-[#502638] px-2 py-3 text-sm font-medium text-white transition hover:bg-[#6a354a] sm:flex-none sm:px-5">+ Add Expense</button>
         </div>
       </header>
 
-      <section className="p-6 md:p-10">
-        {message && <div className="mb-5 rounded-xl border border-[#eae8e2] bg-white p-4 text-sm">{message}</div>}
+      <section className="mx-auto w-full max-w-[1600px] px-4 pb-10 md:px-8 xl:px-10">
+        {message && <div role="status" className="mb-5 rounded-xl border border-border bg-blush-light p-4 text-sm text-primary">{message}</div>}
 
-        <div className="mb-7 grid gap-4 sm:grid-cols-3">
+        {/* Compact financial overview for narrow screens */}
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:hidden">
+          <div className="col-span-2 min-w-0 rounded-xl bg-[#502638] p-4 text-white">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-medium text-[#ead1d9]">Total Recorded</p>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gold">
+                <VivahIcon name="wallet" />
+              </span>
+            </div>
+            <p className="mt-1 break-words text-3xl font-semibold tracking-tight tabular-nums">{money(totalRecorded)}</p>
+          </div>
+          {[
+            ["Paid", money(totalPaid)],
+            ["Pending", money(totalPending)],
+          ].map(([label, value]) => (
+            <div key={label} className="vivah-card min-w-0 p-3">
+              <p className="text-xs font-medium text-muted">{label}</p>
+              <p className="mt-1.5 break-words text-xl font-semibold tracking-tight text-primary tabular-nums">{value}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Original desktop summary */}
+        <div className="mb-7 hidden gap-4 sm:grid sm:grid-cols-3">
           {[
             ["Total Recorded", money(totalRecorded)],
             ["Paid", money(totalPaid)],
             ["Pending", money(totalPending)],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-2xl border border-[#eae8e2] bg-white p-5">
-              <p className="text-sm text-[#858981]">{label}</p>
-              <p className="mt-3 text-2xl font-semibold">{value}</p>
+            <div key={label} className="vivah-card min-w-0 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-muted">{label}</p>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blush-light text-secondary">
+                  <VivahIcon name={label === "Pending" ? "clock" : label === "Paid" ? "tasks" : "wallet"} />
+                </span>
+              </div>
+              <p className="mt-4 break-words text-3xl font-semibold tracking-tight text-primary">{value}</p>
             </div>
           ))}
         </div>
 
         {showForm && (
-          <form onSubmit={saveExpense} className="mb-7 rounded-2xl border border-[#eae8e2] bg-white p-6">
-            <h2 className="mb-5 text-lg font-semibold">{editingId ? "Edit Expense" : "Add an Expense"}</h2>
-            <div className="grid gap-4 md:grid-cols-2">
-              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Expense title / description" className="rounded-xl border p-3 text-sm" />
-              <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded-xl border p-3 text-sm">
+          <form id="expense-form" onSubmit={saveExpense} className="mb-7 scroll-mt-24 vivah-card p-4 md:p-6">
+            <h2 className="mb-5 vivah-display text-2xl font-semibold text-primary">{editingId ? "Edit Expense" : "Add an Expense"}</h2>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Expense title</span>
+              <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Expense title / description" className="vivah-input w-full min-w-0" />
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Category</span>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className="vivah-input w-full min-w-0">
                 {categories.map((c) => <option key={c}>{c}</option>)}
               </select>
-              <input required type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₹)" className="rounded-xl border p-3 text-sm" />
-              <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className="rounded-xl border p-3 text-sm" />
-              <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="rounded-xl border p-3 text-sm">
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Amount (₹)</span>
+              <input required type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount (₹)" className="vivah-input w-full min-w-0" />
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Expense date</span>
+              <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className="vivah-input w-full min-w-0" />
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Vendor / Source</span>
+              <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="vivah-input w-full min-w-0">
                 <option value="">Independent expense (not linked to a vendor)</option>
                 {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>
-              <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border p-3 text-sm">
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Status</span>
+              <select value={status} onChange={(e) => setStatus(e.target.value)} className="vivah-input w-full min-w-0">
                 <option value="Paid">Paid</option><option value="Pending">Pending</option>
               </select>
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Paid by</span>
               <input
                 value={paidBy}
                 onChange={(e) => setPaidBy(e.target.value)}
                 placeholder="Paid by (person's name)"
-                className="rounded-xl border p-3 text-sm"
+                className="vivah-input w-full min-w-0"
               />
-              <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="rounded-xl border p-3 text-sm">
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-2 block text-sm font-medium text-primary">Payment method</span>
+              <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="vivah-input w-full min-w-0">
                 <option>Bank Transfer</option><option>UPI</option><option>Cash</option><option>Cheque</option><option>Card</option><option>Other</option>
               </select>
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" className="min-h-20 rounded-xl border p-3 text-sm md:col-span-2" />
+              </label>
+              <label className="block min-w-0 md:col-span-2 xl:col-span-4">
+                <span className="mb-2 block text-sm font-medium text-primary">Notes (optional)</span>
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" className="min-h-20 vivah-input w-full min-w-0" />
+              </label>
             </div>
-            <p className="mt-3 text-xs text-[#898d85]">Vendor payments recorded in the Vendors page appear here automatically. Editing or deleting a linked payment here also updates the vendor's totals.</p>
+            <p className="mt-3 text-xs text-muted">Vendor payments recorded in the Vendors page appear here automatically. Editing or deleting a linked payment here also updates the vendor's totals.</p>
             <div className="mt-5 flex gap-3">
-              <button disabled={saving} className="rounded-xl bg-[#30483e] px-5 py-3 text-sm text-white disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Save Expense"}</button>
-              <button type="button" onClick={resetForm} className="rounded-xl bg-[#f1f0ec] px-5 py-3 text-sm">Cancel</button>
+              <button disabled={saving} className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#6a354a] disabled:opacity-50">{saving ? "Saving..." : editingId ? "Save Changes" : "Save Expense"}</button>
+              <button type="button" onClick={resetForm} disabled={saving} className="rounded-xl bg-blush-light px-5 py-3 text-sm font-medium text-primary hover:bg-[#ead1d9]">Cancel</button>
             </div>
           </form>
         )}
 
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <h2 className="mr-auto text-lg font-semibold">All Expenses ({filteredExpenses.length})</h2>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search expenses..." className="w-full rounded-xl border border-[#e6e4de] bg-white px-4 py-3 text-sm md:w-64" />
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="rounded-xl border border-[#e6e4de] bg-white px-3 py-3 text-sm">
+        <div className="mb-5">
+          <h2 className="vivah-display mb-3 text-2xl font-semibold text-primary md:mb-4">All Expenses ({filteredExpenses.length})</h2>
+          <div className="grid grid-cols-2 items-center gap-2 sm:gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,180px)_minmax(0,160px)_minmax(0,220px)]">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search expenses..." className="vivah-input col-span-2 w-full min-w-0 sm:col-span-1" aria-label="Search expenses" />
+          <select aria-label="Filter by category" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="vivah-input w-full min-w-0">
             <option value="All">All categories</option>{categories.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-[#e6e4de] bg-white px-3 py-3 text-sm">
+          <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="vivah-input w-full min-w-0">
             <option value="All">All statuses</option><option value="Paid">Paid</option><option value="Pending">Pending</option>
           </select>
-          <select value={vendorFilter} onChange={(e) => setVendorFilter(e.target.value)} className="rounded-xl border border-[#e6e4de] bg-white px-3 py-3 text-sm">
+          <select aria-label="Filter by vendor or source" value={vendorFilter} onChange={(e) => setVendorFilter(e.target.value)} className="vivah-input col-span-2 w-full min-w-0 sm:col-span-1">
             <option value="All">All sources</option><option value="Independent">Independent expenses</option>
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
+          </div>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-[#eae8e2] bg-white">
+        {/* Mobile and tablet expense cards: same filtered data and actions */}
+        <div className="grid gap-3 lg:grid-cols-2 xl:hidden">
+          {filteredExpenses.map((e) => (
+            <article key={e.id} className="vivah-card min-w-0 p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="break-words text-base font-semibold leading-snug text-primary">{e.title}</h3>
+                  <p className="mt-1 break-words text-xs text-muted">
+                    {e.category} · {e.expense_date
+                      ? new Date(e.expense_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+                      : "Date not specified"}
+                  </p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                  e.status === "Paid"
+                    ? "bg-green-100 text-green-800"
+                    : e.status === "Pending"
+                    ? "bg-amber-100 text-amber-800"
+                    : "bg-blush-light text-primary"
+                }`}>
+                  {e.status}
+                </span>
+              </div>
+
+              <p className="mt-3 break-words text-2xl font-semibold tracking-tight text-primary tabular-nums">{money(e.amount)}</p>
+
+              <dl className="mt-3 space-y-2 border-t border-border pt-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="shrink-0 text-muted">Vendor / Source</dt>
+                  <dd className="min-w-0 break-words text-right font-medium text-primary">{vendorName(e.vendor_id)}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="shrink-0 text-muted">Paid by</dt>
+                  <dd className="min-w-0 break-words text-right">{e.paid_by || "—"}</dd>
+                </div>
+              </dl>
+              {e.notes && <p className="mt-3 whitespace-pre-wrap break-words text-xs text-muted">{e.notes}</p>}
+              <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
+                <button type="button" disabled={saving} onClick={() => openEdit(e)} className="min-h-10 px-1 text-sm font-medium text-primary hover:underline disabled:opacity-50">Edit</button>
+                <button type="button" disabled={saving} onClick={() => deleteExpense(e)} className="min-h-10 px-1 text-sm font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+              </div>
+            </article>
+          ))}
+          {filteredExpenses.length === 0 && (
+            <div className="vivah-card p-6 text-center text-sm text-muted lg:col-span-2">
+              No expenses found. Add your first expense or adjust the filters.
+            </div>
+          )}
+        </div>
+
+        {/* Original desktop table */}
+        <div className="vivah-card hidden overflow-x-auto xl:block">
           <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="bg-[#f5f3ee] text-[#777d73]">
+            <thead className="bg-[#f4e8eb] text-primary">
               <tr><th className="p-4">Date</th><th className="p-4">Expense</th><th className="p-4">Category</th><th className="p-4">Vendor / Source</th><th className="p-4">Amount</th><th className="p-4">Paid By</th><th className="p-4">Status</th><th className="p-4">Actions</th></tr>
             </thead>
             <tbody>
               {filteredExpenses.map((e) => (
-                <tr key={e.id} className="border-t border-[#efeee9]">
+                <tr key={e.id} className="border-t border-border transition hover:bg-[#fbf5f7]">
                   <td className="p-4">{e.expense_date || "—"}</td>
-                  <td className="p-4"><span className="font-medium">{e.title}</span>{e.notes && <div className="mt-1 max-w-xs text-xs text-[#898d85]">{e.notes}</div>}</td>
+                  <td className="p-4"><span className="font-medium">{e.title}</span>{e.notes && <div className="mt-1 max-w-xs text-xs text-muted">{e.notes}</div>}</td>
                   <td className="p-4">{e.category}</td>
                   <td className="p-4">{vendorName(e.vendor_id)}</td>
-                  <td className="p-4 font-medium">{money(e.amount)}</td>
+                  <td className="whitespace-nowrap p-4 font-semibold text-primary">{money(e.amount)}</td>
                   <td className="p-4">{e.paid_by || "—"}</td>
-                  <td className="p-4">{e.status}</td>
-                  <td className="p-4"><div className="flex gap-3"><button onClick={() => openEdit(e)} className="font-medium text-[#30483e] hover:underline">Edit</button><button disabled={saving} onClick={() => deleteExpense(e)} className="font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button></div></td>
+                  <td className="p-4">
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
+                      e.status === "Paid"
+                        ? "bg-green-100 text-green-800"
+                        : e.status === "Pending"
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-blush-light text-primary"
+                    }`}>
+                      {e.status}
+                    </span>
+                  </td>
+                  <td className="p-4"><div className="flex gap-3"><button disabled={saving} onClick={() => openEdit(e)} className="font-medium text-primary hover:underline">Edit</button><button disabled={saving} onClick={() => deleteExpense(e)} className="font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button></div></td>
                 </tr>
               ))}
-              {filteredExpenses.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-[#898d85]">No expenses found. Add your first expense or adjust the filters.</td></tr>}
+              {filteredExpenses.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-muted">No expenses found. Add your first expense or adjust the filters.</td></tr>}
             </tbody>
           </table>
         </div>

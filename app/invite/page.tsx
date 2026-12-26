@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import WeddingArt from "../components/ui/WeddingArt";
+import VivahIcon from "../components/ui/VivahIcon";
 
 const TOKEN_KEY = "vivah_invitation_token";
 
@@ -42,19 +44,18 @@ export default function InvitePage() {
           sessionStorage.setItem(TOKEN_KEY, incomingToken);
         }
 
-        const savedToken =
-          sessionStorage.getItem(TOKEN_KEY) || "";
-          if (!savedToken) {
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+        const savedToken = sessionStorage.getItem(TOKEN_KEY) || "";
+        if (!savedToken) {
+          const {
+            data: { user },
+            error: userError,
+          } = await supabase.auth.getUser();
 
-  if (user && !userError) {
-    router.replace("/setup");
-    return;
-  }
-}
+          if (user && !userError) {
+            router.replace("/setup");
+            return;
+          }
+        }
 
         if (!/^[0-9a-f]{64}$/.test(savedToken)) {
           throw new Error(
@@ -151,121 +152,118 @@ export default function InvitePage() {
     router.replace("/login");
   }
 
+  const primaryButton =
+    "w-full rounded-xl bg-[#502638] px-4 py-3.5 text-sm font-medium text-white transition hover:bg-[#6a354a] disabled:cursor-not-allowed disabled:opacity-50";
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f7f4] px-5 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-[#eae8e2] bg-white p-8 text-center shadow-sm">
-
-        <h1 className="text-4xl font-semibold tracking-wide text-[#30483e]">
-          Vivah<span className="text-[#d7b98a]">.</span>
-        </h1>
-
-        <p className="mt-2 text-xs tracking-[3px] text-[#92958d]">
-          YOUR WEDDING, ORGANIZED
-        </p>
-
-        {loading ? (
-          <p className="mt-8 text-sm text-[#526b5b]">
-            Opening your invitation...
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-8 sm:px-6 sm:py-12">
+      <div className="w-full max-w-[540px] overflow-hidden rounded-[28px] border border-border bg-white shadow-[0_12px_45px_rgba(80,38,56,0.08)]">
+        <header className="relative isolate flex flex-col items-center overflow-hidden bg-[#502638] px-6 py-8 text-center sm:py-10">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-3 rounded-[20px] border border-[#d8bd95]/35" />
+          <WeddingArt variant="botanical" className="pointer-events-none absolute -bottom-14 -left-12 h-44 w-44 text-[#d8bd95] opacity-[0.12] sm:h-56 sm:w-56" />
+          <WeddingArt variant="botanical" className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 rotate-180 text-[#d8bd95] opacity-[0.12] sm:h-56 sm:w-56" />
+          <WeddingArt variant="lotus" className="relative mb-2 h-14 w-20 text-[#d8bd95]" />
+          <p className="vivah-display relative text-5xl leading-none !text-[#fff6ed]">
+            Vivah<span className="text-[#d8bd95]">.</span>
           </p>
-        ) : claimed ? (
-          <>
-            <div className="mx-auto mt-8 flex h-16 w-16 items-center justify-center rounded-full bg-[#f1f5ef] text-3xl text-[#30483e]">
-              ✓
+          <p className="relative mt-3 text-[10px] font-medium uppercase tracking-[3px] text-[#e6cfd7]">
+            Your Wedding Journal
+          </p>
+        </header>
+
+        <section className="px-6 pb-8 pt-7 text-center sm:px-10 sm:pb-10 sm:pt-9">
+          {loading ? (
+            <div role="status" className="py-5">
+              <WeddingArt variant="lotus" className="mx-auto h-14 w-16 animate-pulse text-secondary" />
+              <p className="mt-4 text-sm text-muted">Opening your invitation...</p>
             </div>
-
-            <h2 className="mt-5 text-xl font-semibold">
-              Request Submitted
-            </h2>
-
-            <p className="mt-3 text-sm leading-relaxed text-[#82877f]">
-              Your invitation has been claimed successfully.
-              The wedding Owner will review your request
-              before granting workspace access.
-            </p>
-
-            <button
-              onClick={() => router.replace("/setup")}
-              className="mt-7 w-full rounded-xl bg-[#30483e] py-3 font-medium text-white"
-            >
-              Check Access
-            </button>
-          </>
-        ) : token ? (
-          <>
-            <h2 className="mt-8 text-2xl font-semibold text-[#292b28]">
-              You're Invited!
-            </h2>
-
-            <p className="mt-3 text-sm leading-relaxed text-[#82877f]">
-              You have received an invitation to join
-              a wedding workspace on Vivah.
-            </p>
-
-            {authenticated ? (
-              <>
-                <div className="mt-6 rounded-xl bg-[#f8f7f4] p-4">
-                  <p className="text-xs text-[#82877f]">
-                    Signed in as
-                  </p>
-
-                  <p className="mt-1 break-all text-sm font-medium text-[#30483e]">
-                    {email || "Authenticated account"}
-                  </p>
-                </div>
-
-                <button
-                  onClick={claimInvitation}
-                  disabled={claiming}
-                  className="mt-6 w-full rounded-xl bg-[#30483e] py-3 font-medium text-white disabled:opacity-50"
-                >
-                  {claiming
-                    ? "Submitting Request..."
-                    : "Request Access"}
-                </button>
-
-                <button
-                  onClick={switchAccount}
-                  disabled={claiming}
-                  className="mt-4 text-sm font-medium text-[#526b5b] disabled:opacity-50"
-                >
-                  Use a Different Account
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => router.push("/login")}
-                className="mt-7 w-full rounded-xl bg-[#30483e] py-3 font-medium text-white"
-              >
-                Sign In or Create Account
+          ) : claimed ? (
+            <>
+              <div aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-2xl font-medium text-green-700">
+                ✓
+              </div>
+              <h1 className="vivah-display mt-4 text-3xl font-semibold text-primary sm:text-4xl">
+                Request Submitted
+              </h1>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Your invitation has been claimed successfully. The wedding Owner will review your request before granting workspace access.
+              </p>
+              <button onClick={() => router.replace("/setup")} className={`mt-7 ${primaryButton}`}>
+                Check Access
               </button>
-            )}
+            </>
+          ) : token ? (
+            <>
+              <h1 className="vivah-display text-4xl font-semibold text-primary sm:text-5xl">
+                You're Invited!
+              </h1>
+              <div aria-hidden="true" className="mx-auto my-4 flex w-24 items-center gap-2 text-[#b79a67]">
+                <span className="h-px flex-1 bg-[#b79a67]/60" />
+                <span>✧</span>
+                <span className="h-px flex-1 bg-[#b79a67]/60" />
+              </div>
+              <p className="text-sm leading-6 text-muted">
+                You have received an invitation to join a wedding workspace on Vivah.
+              </p>
 
-            <p className="mt-6 text-xs leading-relaxed text-[#898d85]">
-              Access is granted only after approval
-              by the wedding Owner.
+              {authenticated ? (
+                <>
+                  <div className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-blush-light p-4 text-left">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-secondary">
+                      <VivahIcon name="guests" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs text-muted">Signed in as</p>
+                      <p className="mt-1 break-all text-sm font-medium text-primary">
+                        {email || "Authenticated account"}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={claimInvitation}
+                    disabled={claiming}
+                    className={`mt-5 ${primaryButton}`}
+                  >
+                    {claiming ? "Submitting Request..." : "Request Access"}
+                  </button>
+                  <button
+                    onClick={switchAccount}
+                    disabled={claiming}
+                    className="mt-4 text-sm font-medium text-secondary hover:underline disabled:opacity-50"
+                  >
+                    Use a Different Account
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => router.push("/login")} className={`mt-7 ${primaryButton}`}>
+                  Sign In or Create Account
+                </button>
+              )}
+
+              <p className="mt-6 border-t border-border pt-4 text-xs leading-5 text-muted">
+                Access is granted only after approval by the wedding Owner.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="vivah-display text-3xl font-semibold text-primary sm:text-4xl">
+                Invitation Unavailable
+              </h1>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Open your original invitation link to request access.
+              </p>
+              <button onClick={() => router.replace("/login")} className={`mt-6 ${primaryButton}`}>
+                Return to Login
+              </button>
+            </>
+          )}
+
+          {error && (
+            <p role="alert" className="mt-5 rounded-xl border border-red-100 bg-red-50 p-3 text-left text-sm leading-6 text-red-700">
+              {error}
             </p>
-          </>
-        ) : (
-          <>
-            <h2 className="mt-8 text-xl font-semibold">
-              Invitation Unavailable
-            </h2>
-
-            <button
-              onClick={() => router.replace("/login")}
-              className="mt-6 w-full rounded-xl bg-[#30483e] py-3 font-medium text-white"
-            >
-              Return to Login
-            </button>
-          </>
-        )}
-
-        {error && (
-          <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-600">
-            {error}
-          </p>
-        )}
-
+          )}
+        </section>
       </div>
     </main>
   );
