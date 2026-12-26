@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Vivah | Your Wedding Journal",
+  "short_name": "Vivah",
+  "description": "Your wedding plans, people and celebrations, beautifully together.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f2ee",
+  "theme_color": "#502638",
+  "icons": [
+    {
+      "src": "/vivah-icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/vivah-icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
