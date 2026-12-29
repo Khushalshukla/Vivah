@@ -15,7 +15,7 @@ const menu: { name: string; icon: IconName; href: string; roles: WeddingRole[] }
   { name: "Expenses", icon: "expenses", href: "/expenses", roles: ["owner", "admin"] },
   { name: "Vendors", icon: "vendors", href: "/vendors", roles: ["owner", "admin"] },
   { name: "Tasks", icon: "tasks", href: "/tasks", roles: ["owner", "admin", "member", "viewer"] },
-  { name: "Contacts", icon: "contacts", href: "/contacts", roles: ["owner"] },
+  { name: "Contacts", icon: "contacts", href: "/contacts", roles: ["owner", "admin", "member", "viewer"] },
   { name: "Settings", icon: "settings", href: "/settings", roles: ["owner"] },
 ];
 

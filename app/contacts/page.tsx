@@ -21,8 +21,12 @@ const categories = ["Family", "Vendor", "Transport", "Venue", "Medical", "Emerge
 const emptyForm = { name: "", role: "", category: "Family", phone: "", whatsapp: "", notes: "" };
 
 export default function ContactsPage() {
-      const { wedding: activeWedding, role, loading: accessLoading, error: accessError } =
+  const { wedding: activeWedding, role, loading: accessLoading, error: accessError } =
     useWeddingAccess();
+  const canViewContacts =
+    role === "owner" || role === "admin" || role === "member" || role === "viewer";
+  const canManageContacts =
+    !accessLoading && !accessError && !!activeWedding && (role === "owner" || role === "admin");
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [weddingId, setWeddingId] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -45,7 +49,7 @@ export default function ContactsPage() {
         throw new Error("Wedding workspace not found.");
       }
 
-      if (role !== "owner") {
+      if (!canViewContacts) {
         throw new Error("You do not have permission to access wedding contacts.");
       }
 
@@ -61,7 +65,7 @@ export default function ContactsPage() {
   }
 
   init();
-}, [accessLoading, activeWedding, role, accessError]);
+}, [accessLoading, activeWedding, canViewContacts, accessError]);
 
  async function loadContacts(weddingIdToLoad: string) {
   setLoading(true);
@@ -104,6 +108,7 @@ export default function ContactsPage() {
   }
 
   function editContact(contact: Contact) {
+    if (!canManageContacts || saving || weddingId !== activeWedding?.id) return;
     setForm({ name: contact.name, role: contact.role, category: contact.category,
       phone: contact.phone, whatsapp: contact.whatsapp, notes: contact.notes });
     setEditingId(contact.id); setShowForm(true); setMessage("");
@@ -111,7 +116,7 @@ export default function ContactsPage() {
 
   async function saveContact(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!weddingId) return;
+    if (!canManageContacts || !weddingId || weddingId !== activeWedding?.id || saving) return;
     setSaving(true); setMessage("");
     const payload = {
       wedding_id: weddingId,
@@ -125,9 +130,10 @@ export default function ContactsPage() {
 
     try {
       const result = editingId
-        ? await supabase.from("wedding_contacts").update(payload).eq("id", editingId).eq("wedding_id", weddingId)
-        : await supabase.from("wedding_contacts").insert(payload);
-      if (result.error) throw result.error;
+        ? await supabase.from("wedding_contacts").update(payload).eq("id", editingId).eq("wedding_id", weddingId).select("id").maybeSingle()
+        : await supabase.from("wedding_contacts").insert(payload).select("id").maybeSingle();
+      if (result.error) throw new Error(result.error.message);
+      if (!result.data) throw new Error("Contact could not be saved. Check your workspace permissions.");
       resetForm();
       setMessage(editingId ? "Contact updated successfully." : "Contact added successfully.");
       await loadContacts(weddingId);
@@ -139,11 +145,22 @@ export default function ContactsPage() {
   }
 
   async function deleteContact(contact: Contact) {
+    if (!canManageContacts || !weddingId || weddingId !== activeWedding?.id || saving) return;
     if (!window.confirm(`Delete ${contact.name} from the contact directory?`)) return;
-    const { error } = await supabase.from("wedding_contacts").delete()
-      .eq("id", contact.id).eq("wedding_id", weddingId);
-    if (error) setMessage(error.message);
-    else { setContacts((old) => old.filter((c) => c.id !== contact.id)); setMessage("Contact deleted."); }
+    setSaving(true);
+    setMessage("");
+    try {
+      const { data, error } = await supabase.from("wedding_contacts").delete()
+        .eq("id", contact.id).eq("wedding_id", weddingId).select("id").maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("Contact could not be deleted. Check your workspace permissions.");
+      setContacts((old) => old.filter((c) => c.id !== contact.id));
+      setMessage("Contact deleted.");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Could not delete contact.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const whatsappUrl = (number: string) => {
@@ -164,13 +181,13 @@ export default function ContactsPage() {
       </main>
     );
   }
-if (accessError || !activeWedding || role !== "owner") {
+if (accessError || !activeWedding || !canViewContacts) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-6">
       <div className="vivah-card max-w-md p-8 text-center">
         <h2 className="vivah-display text-3xl text-primary">Access Restricted</h2>
         <p className="mt-3 text-sm text-muted">
-          Only the wedding Owner can access the contact directory.
+          You must be a member of this wedding workspace to access its contact directory.
         </p>
         <Link
           href="/"
@@ -195,13 +212,15 @@ if (accessError || !activeWedding || role !== "owner") {
           </div>
           <p className="mt-2 text-sm text-muted">Important family, vendor and emergency contacts in one place.</p>
         </div>
-        <button onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); setMessage(""); }}
-          className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white hover:bg-[#6a354a]">+ Add Contact</button>
+        {canManageContacts && (
+          <button disabled={saving} onClick={() => { setForm(emptyForm); setEditingId(null); setShowForm(true); setMessage(""); }}
+            className="rounded-xl bg-[#502638] px-5 py-3 text-sm font-medium text-white hover:bg-[#6a354a] disabled:opacity-50">+ Add Contact</button>
+        )}
       </header>
 
       {message && <div role="status" className="mb-5 rounded-xl border border-border bg-blush-light p-4 text-sm text-primary">{message}</div>}
 
-      {showForm && (
+      {canManageContacts && showForm && (
         <form onSubmit={saveContact} className="mb-7 vivah-card p-6">
           <h2 className="mb-5 vivah-display text-2xl font-semibold text-primary">{editingId ? "Edit Contact" : "Add a Contact"}</h2>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -286,7 +305,7 @@ if (accessError || !activeWedding || role !== "owner") {
                   </div>
                 )}
                 {contact.whatsapp && !whatsapp && (
-                  <p className="text-xs text-amber-800">Enter a valid 10-digit WhatsApp number to enable messaging.</p>
+                  <p className="text-xs text-amber-800">This contact does not have a valid 10-digit WhatsApp number.</p>
                 )}
                 {contact.notes && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted">{contact.notes}</p>}
 
@@ -304,8 +323,12 @@ if (accessError || !activeWedding || role !== "owner") {
                       WhatsApp ↗
                     </a>
                   )}
-                  <button disabled={saving} onClick={() => { editContact(contact); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="ml-auto text-sm font-medium text-primary hover:underline disabled:opacity-50">Edit</button>
-                  <button disabled={saving} onClick={() => deleteContact(contact)} className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                  {canManageContacts && (
+                    <>
+                      <button disabled={saving} onClick={() => { editContact(contact); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="ml-auto text-sm font-medium text-primary hover:underline disabled:opacity-50">Edit</button>
+                      <button disabled={saving} onClick={() => deleteContact(contact)} className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50">Delete</button>
+                    </>
+                  )}
                 </div>
               </div>
             </article>
@@ -315,7 +338,7 @@ if (accessError || !activeWedding || role !== "owner") {
           <div className="vivah-card p-10 text-center md:col-span-2 xl:col-span-3">
             <WeddingArt variant="lotus" className="mx-auto mb-3 h-12 w-12 text-secondary" />
             <h3 className="vivah-display text-2xl text-primary">No contacts found</h3>
-            <p className="mt-2 text-sm text-muted">Add a contact or adjust your search.</p>
+            <p className="mt-2 text-sm text-muted">{canManageContacts ? "Add a contact or adjust your search." : "Try a different search or category."}</p>
           </div>
         )}
       </div>
